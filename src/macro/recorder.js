@@ -1,93 +1,123 @@
-const { uIOhook } = require('uiohook-napi');
-const { uiohookCodeToName, MOUSE_BUTTON_NAMES } = require('./keymap');
+const native = require('./native');
+const { uiohookCodeToName, nameToNutKey, MOUSE_BUTTON_NAMES } = require('./keymap');
+const { LIMITS } = require('./validate');
 
-// Coalesce mousemove spam: uiohook fires this on every pixel of movement,
-// which would bloat a macro and add nothing a human intended. We keep only
-// one sample per this many ms, ending on the final position when recording
-// stops (handled by whatever move/click event comes right after).
+// uiohook fires mousemove on every pixel; keep one sample per interval.
 const MOUSEMOVE_SAMPLE_MS = 40;
-// Below this gap a 'wait' action isn't worth persisting — record.js floods
-// naturally-occurring micro-gaps between fast key/click events otherwise.
+// Gaps shorter than this aren't worth a 'wait' step.
 const MIN_WAIT_MS = 15;
 
 let recording = false;
+let truncated = false;
 let actions = [];
 let lastEventAt = 0;
 let lastMouseMoveSampleAt = 0;
+let hookAcquired = false;
+
+function push(a) {
+  if (actions.length >= LIMITS.MAX_ACTIONS) { truncated = true; return; }
+  actions.push(a);
+}
 
 function pushWaitIfNeeded(now) {
-  if (!lastEventAt) {
-    lastEventAt = now;
-    return;
-  }
-  const gap = now - lastEventAt;
-  if (gap >= MIN_WAIT_MS) actions.push({ type: 'wait', ms: gap });
+  if (!lastEventAt) { lastEventAt = now; return; }
+  const gap = Math.min(now - lastEventAt, LIMITS.MAX_WAIT_MS);
+  if (gap >= MIN_WAIT_MS) push({ type: 'wait', ms: gap });
   lastEventAt = now;
 }
 
-function onKeydown(e) {
+// Keys with no playback mapping are dropped at record time (playback would skip them anyway).
+function recordKey(e, method) {
   const now = Date.now();
-  pushWaitIfNeeded(now);
   const key = uiohookCodeToName(e.keycode);
-  if (key) actions.push({ type: 'keyboardKey', key, method: 'down' });
+  if (!key || nameToNutKey(key) == null) return;
+  pushWaitIfNeeded(now);
+  push({ type: 'keyboardKey', key, method });
 }
 
-function onKeyup(e) {
-  const now = Date.now();
-  pushWaitIfNeeded(now);
-  const key = uiohookCodeToName(e.keycode);
-  if (key) actions.push({ type: 'keyboardKey', key, method: 'up' });
+const onKeydown = (e) => recordKey(e, 'down');
+const onKeyup = (e) => recordKey(e, 'up');
+
+function recordButton(e, method) {
+  pushWaitIfNeeded(Date.now());
+  push({ type: 'mouseButton', button: MOUSE_BUTTON_NAMES[e.button] || 'left', method, x: Math.round(e.x), y: Math.round(e.y) });
 }
 
-function onMousedown(e) {
-  const now = Date.now();
-  pushWaitIfNeeded(now);
-  actions.push({ type: 'mouseButton', button: MOUSE_BUTTON_NAMES[e.button] || 'left', method: 'down', x: e.x, y: e.y });
-}
-
-function onMouseup(e) {
-  const now = Date.now();
-  pushWaitIfNeeded(now);
-  actions.push({ type: 'mouseButton', button: MOUSE_BUTTON_NAMES[e.button] || 'left', method: 'up', x: e.x, y: e.y });
-}
+const onMousedown = (e) => recordButton(e, 'down');
+const onMouseup = (e) => recordButton(e, 'up');
 
 function onMousemove(e) {
   const now = Date.now();
   if (now - lastMouseMoveSampleAt < MOUSEMOVE_SAMPLE_MS) return;
   lastMouseMoveSampleAt = now;
   pushWaitIfNeeded(now);
-  actions.push({ type: 'moveMouse', x: e.x, y: e.y });
+  push({ type: 'moveMouse', x: Math.round(e.x), y: Math.round(e.y), relative: false });
 }
 
+function detach(hook) {
+  hook.removeListener('keydown', onKeydown);
+  hook.removeListener('keyup', onKeyup);
+  hook.removeListener('mousedown', onMousedown);
+  hook.removeListener('mouseup', onMouseup);
+  hook.removeListener('mousemove', onMousemove);
+}
+
+// Throws if the hook can't start (e.g. Wayland / missing libs) — recording
+// state is only set once the hook is really running, so it can't get stuck "on".
 function start() {
   if (recording) return;
-  recording = true;
+  const { uIOhook } = native.getUiohook();
   actions = [];
+  truncated = false;
   lastEventAt = 0;
   lastMouseMoveSampleAt = 0;
-
   uIOhook.on('keydown', onKeydown);
   uIOhook.on('keyup', onKeyup);
   uIOhook.on('mousedown', onMousedown);
   uIOhook.on('mouseup', onMouseup);
   uIOhook.on('mousemove', onMousemove);
-  uIOhook.start();
+  try {
+    native.hookAcquire();
+    hookAcquired = true;
+  } catch (e) {
+    detach(uIOhook);
+    throw new Error(`Couldn't start input recording: ${e.message}`);
+  }
+  recording = true;
 }
 
+// The click on Rexio's own "Stop recording" button is captured too. Remove that
+// trailing left-click (plus the mouse moves/waits leading up to it) so it
+// doesn't end up at the tail of every macro.
+function trimStopClick(list) {
+  const out = list.slice();
+  let i = out.length - 1;
+  while (i >= 0 && out[i].type === 'wait') i -= 1;
+  if (i < 0 || out[i].type !== 'mouseButton' || out[i].method !== 'up') return { actions: out, trimmed: false };
+  const up = out[i];
+  let j = i - 1;
+  while (j >= 0 && out[j].type === 'wait') j -= 1;
+  if (j < 0 || out[j].type !== 'mouseButton' || out[j].method !== 'down' || out[j].button !== up.button || up.button !== 'left') {
+    return { actions: out, trimmed: false };
+  }
+  let cut = j;
+  while (cut > 0 && (out[cut - 1].type === 'wait' || out[cut - 1].type === 'moveMouse')) cut -= 1;
+  return { actions: out.slice(0, cut), trimmed: true };
+}
+
+// Returns { actions, truncated, trimmed }.
 function stop() {
-  if (!recording) return [];
+  if (!recording) return { actions: [], truncated: false, trimmed: false };
   recording = false;
-  uIOhook.stop();
-  uIOhook.removeListener('keydown', onKeydown);
-  uIOhook.removeListener('keyup', onKeyup);
-  uIOhook.removeListener('mousedown', onMousedown);
-  uIOhook.removeListener('mouseup', onMouseup);
-  uIOhook.removeListener('mousemove', onMousemove);
-  return actions;
+  try {
+    const { uIOhook } = native.getUiohook();
+    detach(uIOhook);
+    if (hookAcquired) { hookAcquired = false; native.hookRelease(); }
+  } catch { /* shutting down anyway */ }
+  const { actions: trimmedActions, trimmed } = trimStopClick(actions);
+  const out = { actions: trimmedActions, truncated, trimmed };
+  actions = [];
+  return out;
 }
 
-function isRecording() {
-  return recording;
-}
-
-module.exports = { start, stop, isRecording };
+module.exports = { start, stop, isRecording: () => recording, trimStopClick };

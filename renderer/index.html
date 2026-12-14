@@ -1,391 +1,535 @@
 <!DOCTYPE html>
-<html>
+<html lang="en" data-theme="dark" data-accent="crimson" data-density="cozy">
 <head>
   <meta charset="utf-8" />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&family=Inter:wght@400;500;600&display=swap" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://*.rbxcdn.com; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" />
   <link rel="stylesheet" href="style.css" />
   <link rel="icon" href="icon.png" />
   <title>Rexio</title>
 </head>
 <body>
-  <nav class="menubar">
-    <div class="menu-item" data-menu="rexio">
-      Rexio
-      <div class="menu-dropdown">
-        <button data-action="about">About Rexio</button>
-        <button data-action="check-updates">Check for Updates…</button>
-        <hr />
-        <button data-action="goto-settings">Settings</button>
-        <hr />
-        <button data-action="quit">Quit</button>
-      </div>
-    </div>
-    <div class="menu-item" data-menu="accounts">
-      Accounts
-      <div class="menu-dropdown">
-        <button data-action="add-account">Add Account… <span class="menu-key">Ctrl+N</span></button>
-        <button data-action="refresh">Refresh <span class="menu-key">Ctrl+R</span></button>
-        <hr />
-        <button data-action="view-list">List View</button>
-        <button data-action="view-grid">Grid View</button>
-      </div>
-    </div>
-    <div class="menu-item" data-menu="view">
-      View
-      <div class="menu-dropdown">
-        <button data-action="zoom-in">Zoom In</button>
-        <button data-action="zoom-out">Zoom Out</button>
-        <button data-action="zoom-reset">Reset Zoom</button>
-        <hr />
-        <button data-action="fullscreen">Toggle Fullscreen</button>
-      </div>
-    </div>
-    <div class="menu-item" data-menu="window">
-      Window
-      <div class="menu-dropdown">
-        <button data-action="minimize">Minimize</button>
-        <button data-action="close">Close</button>
-      </div>
-    </div>
-    <div class="menu-item" data-menu="help">
-      Help
-      <div class="menu-dropdown">
-        <button data-action="open-log">Open Log File</button>
-        <button data-action="github">GitHub Repository</button>
-        <button data-action="issue">Report an Issue</button>
-      </div>
-    </div>
-  </nav>
+  <a class="skip-link" href="#content">Skip to content</a>
 
-  <header class="topbar">
-    <div class="brand">
-      <img src="icon.png" class="brand-mark" alt="" />
-      <span class="brand-name">REXIO</span>
-    </div>
-    <nav class="tabs">
-      <button class="tab active" data-view="accounts">Accounts</button>
-      <button class="tab" data-view="macros">Macros</button>
-      <button class="tab" data-view="platform">Sober Settings</button>
-      <button class="tab" data-view="app">App Settings</button>
-      <span class="tab-indicator"></span>
-    </nav>
-  </header>
+  <svg class="sprite" aria-hidden="true" focusable="false" width="0" height="0">
+    <symbol id="i-users" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+    <symbol id="i-gamepad" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="5"/><path d="M6.5 12h4M8.5 10v4"/><circle cx="15.5" cy="11" r=".7"/><circle cx="18" cy="13" r=".7"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></symbol>
+    <symbol id="i-select" viewBox="0 0 24 24"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/><circle cx="5" cy="12" r="1.2"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3"/></symbol>
+    <symbol id="i-zap" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></symbol>
+    <symbol id="i-tag" viewBox="0 0 24 24"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
+    <symbol id="i-login" viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></symbol>
+    <symbol id="i-coins" viewBox="0 0 24 24"><circle cx="9" cy="9" r="6"/><path d="M18.09 10.37A6 6 0 1 1 10.34 18"/><path d="M7 6h2v6"/></symbol>
+    <symbol id="i-friends" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></symbol>
+    <symbol id="i-command" viewBox="0 0 24 24"><path d="M18 3a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3H6a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3V6a3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3h12a3 3 0 0 0 3-3 3 3 0 0 0-3-3z"/></symbol>
+  </svg>
 
-  <main class="content">
-    <section id="view-accounts" class="view">
-      <div class="section-head">
-        <h2>Accounts</h2>
-        <div class="header-actions">
-          <button id="selectModeBtn" class="btn-icon" title="Select multiple">☑</button>
-          <button id="viewListBtn" class="btn-icon" title="List view">☰</button>
-          <button id="viewGridBtn" class="btn-icon" title="Grid view">▦</button>
-          <button id="refreshBtn" class="btn-icon" title="Refresh avatars & presence">⟳</button>
-          <button id="addBtn" class="btn-add">+ Add account</button>
+  <div id="rateBanner" class="rate-banner" role="status" aria-live="polite" hidden>
+    <svg class="ico"><use href="#i-clock"/></svg>
+    <span id="rateBannerText"></span>
+  </div>
+
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <img src="icon.png" class="brand-mark" alt="" />
+        <div class="brand-text">
+          <span class="brand-name">REXIO</span>
+          <span class="brand-sub">Account manager</span>
         </div>
       </div>
 
-      <div id="installBanner" class="install-banner" hidden>
-        <span id="installBannerText"></span>
-        <button id="installBannerBtn" class="btn-cancel"></button>
+      <button id="paletteBtn" class="palette-trigger" type="button" aria-label="Open the command palette">
+        <svg class="ico"><use href="#i-search"/></svg>
+        <span class="palette-label">Search…</span>
+        <kbd>Ctrl K</kbd>
+      </button>
+
+      <nav class="nav" role="tablist" aria-label="Sections" aria-orientation="vertical">
+        <button class="nav-item active" role="tab" id="tab-accounts" aria-controls="view-accounts" aria-selected="true" data-view="accounts">
+          <svg class="ico"><use href="#i-users"/></svg><span class="nav-label">Accounts</span><span class="nav-badge" id="navAccountCount" hidden></span>
+        </button>
+        <button class="nav-item" role="tab" id="tab-games" aria-controls="view-games" aria-selected="false" tabindex="-1" data-view="games">
+          <svg class="ico"><use href="#i-gamepad"/></svg><span class="nav-label">Games</span>
+        </button>
+        <button class="nav-item" role="tab" id="tab-friends" aria-controls="view-friends" aria-selected="false" tabindex="-1" data-view="friends">
+          <svg class="ico"><use href="#i-friends"/></svg><span class="nav-label">Friends</span>
+        </button>
+        <button class="nav-item" role="tab" id="tab-activity" aria-controls="view-activity" aria-selected="false" tabindex="-1" data-view="activity">
+          <svg class="ico"><use href="#i-clock"/></svg><span class="nav-label">Activity</span>
+        </button>
+        <button class="nav-item" role="tab" id="tab-stats" aria-controls="view-stats" aria-selected="false" tabindex="-1" data-view="stats">
+          <svg class="ico"><use href="#i-chart"/></svg><span class="nav-label">Stats</span>
+        </button>
+        <button class="nav-item" role="tab" id="tab-platform" aria-controls="view-platform" aria-selected="false" tabindex="-1" data-view="platform">
+          <svg class="ico"><use href="#i-sliders"/></svg><span class="nav-label" id="platformNavLabel">Client Settings</span>
+        </button>
+        <button class="nav-item" role="tab" id="tab-app" aria-controls="view-app" aria-selected="false" tabindex="-1" data-view="app">
+          <svg class="ico"><use href="#i-settings"/></svg><span class="nav-label">Settings</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-foot">
+        <div class="foot-line"><span class="foot-dot" aria-hidden="true"></span><span id="sidebarVersion">Rexio</span></div>
+        <div class="foot-sub">by Nexoria</div>
       </div>
+    </aside>
 
-      <div id="bulkBar" class="bulk-bar" hidden>
-        <span id="bulkCount"></span>
-        <div class="header-actions">
-          <button id="bulkLaunchBtn" class="btn-add small">Launch selected</button>
-          <button id="bulkDeleteBtn" class="btn-danger">Delete selected</button>
-          <button id="bulkCancelBtn" class="btn-cancel">Cancel</button>
-        </div>
-      </div>
-
-      <input id="accountSearch" type="text" class="flag-search" placeholder="Search accounts…" hidden />
-
-      <ul id="list" class="account-list"></ul>
-
-      <div id="emptyState" class="empty-state" hidden>
-        <p>No accounts yet.</p>
-        <span>Add one to launch straight into Roblox.</span>
-      </div>
-    </section>
-
-    <section id="view-macros" class="view" hidden>
-      <div class="section-head">
-        <h2>Macros</h2>
-        <div class="header-actions">
-          <label class="macro-checkbox-label macro-kill-switch"><input type="checkbox" id="macroKillSwitch" /> Disable all macro triggers</label>
-          <button id="importMacroBtn" class="btn-cancel">Import</button>
-          <button id="newMacroBtn" class="btn-cancel">+ New macro</button>
-          <button id="recordMacroBtn" class="btn-add">● Record new macro</button>
-        </div>
-      </div>
-      <p class="settings-note">Records global mouse and keyboard input while active — click Record, perform the actions, then Stop. Assign a hotkey or pixel-color trigger to play a macro back anywhere; pressing the hotkey again mid-playback stops it. Press <strong>Ctrl+Shift+Esc</strong> anytime to release all keys/buttons a macro is holding and stop playback.</p>
-
-      <div id="waylandBanner" class="install-banner" hidden>
-        <span>Running under Wayland — global recording and hotkeys may not work depending on your compositor. X11/XWayland is the supported path for now.</span>
-      </div>
-
-      <input id="macroSearchInput" type="text" class="flag-search" placeholder="Search macros by name or tag…" />
-
-      <div id="macroBulkBar" class="macro-bulk-bar" hidden>
-        <span id="macroBulkCount">0 selected</span>
-        <input id="macroBulkTagInput" type="text" placeholder="Add tag to selected…" />
-        <button id="macroBulkTagBtn" class="btn-cancel small">Add tag</button>
-        <button id="macroBulkExportBtn" class="btn-cancel small">Export selected</button>
-        <button id="macroBulkDeleteBtn" class="btn-delete small">Delete selected</button>
-        <button id="macroBulkClearBtn" class="btn-cancel small">Clear selection</button>
-      </div>
-
-      <ul id="macroList" class="account-list"></ul>
-
-      <div id="macroEmptyState" class="empty-state" hidden>
-        <p>No macros yet.</p>
-        <span>Record one to reuse keyboard/mouse sequences with a hotkey.</span>
-      </div>
-      <div id="macroNoResults" class="empty-state" hidden>
-        <p>No macros match your search.</p>
-      </div>
-    </section>
-
-    <section id="view-platform" class="view" hidden>
-      <div class="section-head">
-        <h2 id="platformTitle">Sober Settings</h2>
-        <button id="saveConfigBtn" class="btn-add">Save changes</button>
-      </div>
-      <p class="settings-note" id="platformNote"></p>
-
-      <div id="configError" class="config-error" hidden></div>
-
-      <div id="generalSettings" class="settings-block"></div>
-
-      <div class="settings-block">
-        <div class="section-head">
-          <h3>FastFlags</h3>
-          <div class="flag-add">
-            <input id="newFlagKey" type="text" placeholder="FlagName" />
-            <input id="newFlagValue" type="text" placeholder="value" />
-            <button id="addFlagBtn" class="btn-add small">+ Add</button>
-          </div>
-        </div>
-        <input id="flagSearch" type="text" class="flag-search" placeholder="Search flags…" />
-        <div id="flagList" class="flag-list"></div>
-      </div>
-    </section>
-
-    <section id="view-app" class="view" hidden>
-      <div class="section-head">
-        <h2>App Settings</h2>
-      </div>
-
-      <div class="settings-block">
-        <div class="section-head"><h3>Startup & Tray</h3></div>
-        <div id="appSettings"></div>
-      </div>
-
-      <div class="settings-block">
-        <div class="section-head"><h3>Backup</h3></div>
-        <div class="toggle-row">
+    <main class="content" id="content">
+      <!-- ================= Accounts ================= -->
+      <section id="view-accounts" class="view" role="tabpanel" aria-labelledby="tab-accounts">
+        <header class="page-head">
           <div>
-            <div class="toggle-label">Export / import accounts</div>
-            <div class="toggle-desc">Passphrase-protected file — portable to another machine.</div>
+            <h1>Accounts</h1>
+            <p class="page-sub" id="accountsSub">Launch straight into Roblox as any saved account.</p>
           </div>
-          <div class="header-actions">
-            <button id="exportBtn" class="btn-cancel">Export…</button>
-            <button id="importBtn" class="btn-cancel">Import…</button>
+          <div class="head-actions">
+            <button id="refreshBtn" class="btn btn-ghost btn-icon" title="Refresh avatars, presence and session status" aria-label="Refresh accounts"><svg class="ico"><use href="#i-refresh"/></svg></button>
+            <button id="bulkAddBtn" class="btn btn-soft" title="Add several accounts at once from cookies"><svg class="ico"><use href="#i-upload"/></svg><span>Bulk add</span></button>
+            <button id="addBtn" class="btn btn-primary"><svg class="ico"><use href="#i-plus"/></svg><span>Add account</span></button>
+          </div>
+        </header>
+
+        <div class="stats" id="statsStrip" aria-label="Account summary">
+          <div class="stat"><span class="stat-icon"><svg class="ico"><use href="#i-users"/></svg></span><div><div class="stat-value" id="statTotal">0</div><div class="stat-label">Accounts</div></div></div>
+          <div class="stat"><span class="stat-icon info"><svg class="ico"><use href="#i-zap"/></svg></span><div><div class="stat-value" id="statOnline">0</div><div class="stat-label">Online</div></div></div>
+          <div class="stat"><span class="stat-icon ok"><svg class="ico"><use href="#i-gamepad"/></svg></span><div><div class="stat-value" id="statInGame">0</div><div class="stat-label">In game</div></div></div>
+          <div class="stat"><span class="stat-icon warn"><svg class="ico"><use href="#i-alert"/></svg></span><div><div class="stat-value" id="statExpired">0</div><div class="stat-label">Expired</div></div></div>
+          <div class="stat" id="statRobuxCard"><span class="stat-icon gold"><svg class="ico"><use href="#i-coins"/></svg></span><div><div class="stat-value" id="statRobux">0</div><div class="stat-label">Robux</div></div></div>
+        </div>
+
+        <div id="installBanner" class="banner" role="status" hidden>
+          <svg class="ico"><use href="#i-info"/></svg>
+          <span id="installBannerText"></span>
+          <button id="installBannerBtn" class="btn btn-soft btn-sm"></button>
+        </div>
+        <div id="refreshError" class="banner warn" role="status" hidden>
+          <svg class="ico"><use href="#i-alert"/></svg>
+          <span id="refreshErrorText"></span>
+          <button id="refreshErrorRetry" class="btn btn-soft btn-sm">Retry</button>
+        </div>
+
+        <div id="expiredBanner" class="banner warn" role="status" hidden>
+          <svg class="ico"><use href="#i-alert"/></svg>
+          <span id="expiredBannerText"></span>
+          <button id="expiredBannerBtn" class="btn btn-soft btn-sm"><svg class="ico"><use href="#i-login"/></svg><span>Log in again</span></button>
+        </div>
+
+        <div class="toolbar">
+          <div class="search-field">
+            <svg class="ico"><use href="#i-search"/></svg>
+            <label class="sr-only" for="accountSearch">Search accounts</label>
+            <input id="accountSearch" type="search" placeholder="Search accounts…  ( / )" autocomplete="off" />
+          </div>
+          <label class="sr-only" for="sortSelect">Sort accounts</label>
+          <select id="sortSelect" class="select">
+            <option value="manual">Manual order</option>
+            <option value="name">Name (A–Z)</option>
+            <option value="recent">Recently launched</option>
+            <option value="status">Status</option>
+          </select>
+          <div class="seg" role="group" aria-label="Layout">
+            <button id="viewListBtn" class="seg-btn" title="List view" aria-label="List view"><svg class="ico"><use href="#i-list"/></svg></button>
+            <button id="viewGridBtn" class="seg-btn" title="Grid view" aria-label="Grid view"><svg class="ico"><use href="#i-grid"/></svg></button>
+          </div>
+          <button id="selectModeBtn" class="btn btn-ghost btn-icon" title="Select multiple" aria-label="Select multiple accounts" aria-pressed="false"><svg class="ico"><use href="#i-select"/></svg></button>
+        </div>
+
+        <div class="chips" id="groupChips" role="group" aria-label="Filter by group" hidden></div>
+
+        <div id="bulkBar" class="bulk-bar" hidden>
+          <span id="bulkCount" aria-live="polite"></span>
+          <div class="head-actions">
+            <button id="bulkLaunchBtn" class="btn btn-primary btn-sm"><svg class="ico"><use href="#i-zap"/></svg><span>Launch</span></button>
+            <button id="bulkFavoriteBtn" class="btn btn-soft btn-sm"><svg class="ico"><use href="#i-star"/></svg><span>Favorite</span></button>
+            <button id="bulkGroupBtn" class="btn btn-soft btn-sm"><svg class="ico"><use href="#i-tag"/></svg><span>Set group</span></button>
+            <button id="bulkDeleteBtn" class="btn btn-danger btn-sm"><svg class="ico"><use href="#i-trash"/></svg><span>Remove</span></button>
+            <button id="bulkCancelBtn" class="btn btn-ghost btn-sm">Done</button>
           </div>
         </div>
-        <div class="toggle-row">
+
+        <ul id="list" class="account-list" aria-label="Accounts"></ul>
+
+        <div id="loadingState" class="empty-state" role="status" hidden>
+          <div class="spinner" aria-hidden="true"></div>
+          <p>Loading accounts…</p>
+        </div>
+        <div id="emptyState" class="empty-state hero" hidden>
+          <div class="empty-art" aria-hidden="true"><svg class="ico"><use href="#i-users"/></svg></div>
+          <h2>No accounts yet</h2>
+          <p>Log in once through Roblox and Rexio keeps the session safe, encrypted on this machine. Then launch any account with a single click.</p>
+          <button id="emptyAddBtn" class="btn btn-primary"><svg class="ico"><use href="#i-plus"/></svg><span>Add your first account</span></button>
+        </div>
+      </section>
+
+      <!-- ================= Games ================= -->
+      <section id="view-games" class="view" role="tabpanel" aria-labelledby="tab-games" hidden>
+        <header class="page-head">
           <div>
-            <div class="toggle-label">Automatic local backups</div>
-            <div class="toggle-desc" id="autoBackupInfo">Loading…</div>
+            <h1>Games</h1>
+            <p class="page-sub" id="gamesSub">Save the games you play and launch any account straight into them.</p>
           </div>
-          <button id="openBackupsBtn" class="btn-cancel">Open folder</button>
-        </div>
-      </div>
+        </header>
 
-      <div class="settings-block">
-        <div class="section-head"><h3>About</h3></div>
-        <div class="toggle-row">
-          <div class="toggle-label">Rexio <span id="appVersion"></span></div>
-          <button id="checkUpdateBtn" class="btn-cancel">Check for updates</button>
+        <div class="add-game card">
+          <label class="sr-only" for="gameInput">Game link or place id</label>
+          <input id="gameInput" type="text" class="input" placeholder="Paste a roblox.com game link or a place id…" autocomplete="off" spellcheck="false" maxlength="2048" />
+          <button id="addGameBtn" class="btn btn-primary"><svg class="ico"><use href="#i-plus"/></svg><span>Save game</span></button>
         </div>
-        <div class="toggle-row">
-          <div class="toggle-label">Error log</div>
-          <button id="openLogBtn" class="btn-cancel">Open log file</button>
-        </div>
-      </div>
-    </section>
-  </main>
+        <p id="gameError" class="field-error" role="alert" hidden></p>
 
+        <div id="gameGrid" class="game-grid"></div>
+        <div id="gamesEmpty" class="empty-state hero" hidden>
+          <div class="empty-art" aria-hidden="true"><svg class="ico"><use href="#i-gamepad"/></svg></div>
+          <h2>No saved games</h2>
+          <p>Paste a link like <code>roblox.com/games/920587237</code> above. Saved games show up here and in every account’s launch menu.</p>
+        </div>
+      </section>
+
+      <!-- ================= Friends ================= -->
+      <section id="view-friends" class="view" role="tabpanel" aria-labelledby="tab-friends" hidden>
+        <header class="page-head">
+          <div>
+            <h1>Friends</h1>
+            <p class="page-sub" id="friendsSub">See who your accounts are friends with and who is online.</p>
+          </div>
+          <div class="head-actions">
+            <button id="friendsRefreshBtn" class="btn btn-ghost btn-icon" title="Reload friends" aria-label="Reload friends"><svg class="ico"><use href="#i-refresh"/></svg></button>
+          </div>
+        </header>
+
+        <div id="friendsBanner" class="banner warn" role="status" hidden>
+          <svg class="ico"><use href="#i-alert"/></svg>
+          <span id="friendsBannerText"></span>
+        </div>
+
+        <div id="friendsAccountsCard" class="card" hidden>
+          <div class="card-head">
+            <div>
+              <h3>Your accounts</h3>
+              <p class="card-sub" id="friendsAccountsSub"></p>
+            </div>
+          </div>
+          <div id="friendsAccounts" class="acct-rows"></div>
+        </div>
+
+        <div id="friendsToolbar" class="toolbar" hidden>
+          <div class="search-field">
+            <svg class="ico"><use href="#i-search"/></svg>
+            <label class="sr-only" for="friendSearch">Search friends</label>
+            <input id="friendSearch" type="search" placeholder="Search friends…" autocomplete="off" />
+          </div>
+          <div class="seg" role="group" aria-label="Filter friends">
+            <button id="friendFilterAll" class="seg-btn text active" aria-pressed="true">All</button>
+            <button id="friendFilterOnline" class="seg-btn text" aria-pressed="false">Online</button>
+            <button id="friendFilterGame" class="seg-btn text" aria-pressed="false">In game</button>
+          </div>
+        </div>
+
+        <div id="friendList" class="friend-list"></div>
+        <div class="more-row"><button id="friendMoreBtn" class="btn btn-soft" hidden>Show more</button></div>
+        <p id="friendCapNote" class="card-sub center" hidden></p>
+
+        <div id="friendsLoading" class="empty-state" role="status" hidden><div class="spinner" aria-hidden="true"></div><p>Loading friends…</p></div>
+        <div id="friendsEmpty" class="empty-state hero" hidden>
+          <div class="empty-art" aria-hidden="true"><svg class="ico"><use href="#i-friends"/></svg></div>
+          <h2 id="friendsEmptyTitle">No friends to show</h2>
+          <p id="friendsEmptyText"></p>
+        </div>
+      </section>
+
+      <!-- ================= Activity ================= -->
+      <section id="view-activity" class="view" role="tabpanel" aria-labelledby="tab-activity" hidden>
+        <header class="page-head">
+          <div>
+            <h1>Activity</h1>
+            <p class="page-sub" id="historySub">Your recent launches.</p>
+          </div>
+          <div class="head-actions">
+            <div class="seg" role="group" aria-label="Filter launches">
+              <button id="historyFilterAll" class="seg-btn text active" aria-pressed="true">All</button>
+              <button id="historyFilterFailed" class="seg-btn text" aria-pressed="false">Failed</button>
+            </div>
+            <button id="clearHistoryBtn" class="btn btn-soft"><svg class="ico"><use href="#i-trash"/></svg><span>Clear</span></button>
+          </div>
+        </header>
+        <div id="historyList" class="history"></div>
+        <div id="historyEmpty" class="empty-state hero" hidden>
+          <div class="empty-art" aria-hidden="true"><svg class="ico"><use href="#i-clock"/></svg></div>
+          <h2>Nothing here yet</h2>
+          <p>Every launch is logged here with the account, the game and whether it worked.</p>
+        </div>
+      </section>
+
+      <!-- ================= Stats ================= -->
+      <section id="view-stats" class="view" role="tabpanel" aria-labelledby="tab-stats" hidden>
+        <header class="page-head">
+          <div>
+            <h1>Stats</h1>
+            <p class="page-sub" id="statsSub">How you use Rexio, kept on this computer.</p>
+          </div>
+          <div class="head-actions">
+            <button id="statsResetBtn" class="btn btn-soft"><svg class="ico"><use href="#i-trash"/></svg><span>Reset stats</span></button>
+          </div>
+        </header>
+
+        <div class="stats">
+          <div class="stat"><span class="stat-icon"><svg class="ico"><use href="#i-zap"/></svg></span><div><div class="stat-value" id="sLaunches">0</div><div class="stat-label">Launches</div></div></div>
+          <div class="stat"><span class="stat-icon info"><svg class="ico"><use href="#i-clock"/></svg></span><div><div class="stat-value" id="sWeek">0</div><div class="stat-label">Last 7 days</div></div></div>
+          <div class="stat"><span class="stat-icon ok"><svg class="ico"><use href="#i-check"/></svg></span><div><div class="stat-value" id="sSuccess">–</div><div class="stat-label">Success rate</div></div></div>
+          <div class="stat"><span class="stat-icon gold"><svg class="ico"><use href="#i-gamepad"/></svg></span><div><div class="stat-value" id="sGames">0</div><div class="stat-label">Saved games</div></div></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><div><h3>Launches</h3><p class="card-sub" id="launchChartSub">Last 30 days</p></div></div>
+          <div id="launchChart" class="bar-chart" role="img" aria-label="Launches per day for the last 30 days"></div>
+          <div class="chart-axis"><span id="axisStart"></span><span id="axisMid"></span><span id="axisEnd"></span></div>
+        </div>
+
+        <div class="two-col">
+          <div class="card"><div class="card-head"><h3>Most launched accounts</h3></div><div id="topAccounts" class="rank-list"></div></div>
+          <div class="card"><div class="card-head"><h3>Most played games</h3></div><div id="topGames" class="rank-list"></div></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><div><h3>Robux over time</h3><p class="card-sub" id="robuxSub">Total across your accounts, one point per day.</p></div></div>
+          <div id="robuxChart" class="line-chart" role="img" aria-label="Total Robux over time"></div>
+          <div id="robuxList" class="rank-list"></div>
+          <p id="robuxEmpty" class="card-sub" hidden></p>
+        </div>
+      </section>
+
+      <!-- ================= Client settings / FastFlags ================= -->
+      <section id="view-platform" class="view" role="tabpanel" aria-labelledby="tab-platform" hidden>
+        <header class="page-head">
+          <div>
+            <h1 id="platformTitle">Client Settings</h1>
+            <p class="page-sub" id="platformNote"></p>
+          </div>
+          <div class="head-actions">
+            <span id="unsavedBadge" class="pill warn" hidden>Unsaved changes</span>
+            <button id="reloadConfigBtn" class="btn btn-soft"><svg class="ico"><use href="#i-reset"/></svg><span>Reload</span></button>
+            <button id="saveConfigBtn" class="btn btn-primary" disabled><svg class="ico"><use href="#i-check"/></svg><span>Save changes</span></button>
+          </div>
+        </header>
+
+        <div id="configError" class="banner danger" role="alert" hidden></div>
+        <div id="configLoading" class="empty-state" role="status" hidden><div class="spinner" aria-hidden="true"></div><p>Loading…</p></div>
+
+        <div id="configBody" hidden>
+          <div id="generalSettings"></div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h3>FastFlags <span class="count-pill" id="flagCount">0</span></h3>
+                <p class="card-sub">Advanced client tweaks. Changes stay unsaved until you press Save.</p>
+              </div>
+              <div class="head-actions">
+                <button id="importFlagsBtn" class="btn btn-soft btn-sm"><svg class="ico"><use href="#i-upload"/></svg><span>Import</span></button>
+                <button id="exportFlagsBtn" class="btn btn-soft btn-sm"><svg class="ico"><use href="#i-download"/></svg><span>Export</span></button>
+              </div>
+            </div>
+
+            <div class="preset-block">
+              <div class="preset-title">Quick presets <span class="muted">community flags that may stop working after Roblox updates</span></div>
+              <div id="presetList" class="chips"></div>
+            </div>
+
+            <div class="flag-add">
+              <label class="sr-only" for="newFlagKey">Flag name</label>
+              <input id="newFlagKey" type="text" class="input" placeholder="FlagName" maxlength="128" autocomplete="off" spellcheck="false" />
+              <label class="sr-only" for="newFlagValue">Flag value</label>
+              <input id="newFlagValue" type="text" class="input" placeholder="value" maxlength="512" autocomplete="off" spellcheck="false" />
+              <button id="addFlagBtn" class="btn btn-primary btn-sm"><svg class="ico"><use href="#i-plus"/></svg><span>Add</span></button>
+            </div>
+            <p id="flagError" class="field-error" role="alert" hidden></p>
+
+            <div class="search-field wide">
+              <svg class="ico"><use href="#i-search"/></svg>
+              <label class="sr-only" for="flagSearch">Search flags</label>
+              <input id="flagSearch" type="search" placeholder="Search flags…" autocomplete="off" />
+            </div>
+            <div id="flagList" class="flag-list"></div>
+            <div id="flagEmpty" class="empty-state" hidden><p>No FastFlags set.</p></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= App settings ================= -->
+      <section id="view-app" class="view" role="tabpanel" aria-labelledby="tab-app" hidden>
+        <header class="page-head">
+          <div>
+            <h1>Settings</h1>
+            <p class="page-sub">Make Rexio yours.</p>
+          </div>
+        </header>
+
+        <div class="card">
+          <div class="card-head"><h3>Appearance</h3></div>
+          <div class="setting-row">
+            <div><div class="setting-label">Theme</div><div class="setting-desc">Follow your system or pick one.</div></div>
+            <div id="themeSeg" class="seg" role="group" aria-label="Theme"></div>
+          </div>
+          <div class="setting-row">
+            <div><div class="setting-label">Accent colour</div><div class="setting-desc">Used for buttons, highlights and focus rings.</div></div>
+            <div id="accentSwatches" class="swatches" role="group" aria-label="Accent colour"></div>
+          </div>
+          <div class="setting-row">
+            <div><div class="setting-label">Density</div><div class="setting-desc">Compact fits more accounts on screen.</div></div>
+            <div id="densitySeg" class="seg" role="group" aria-label="Density"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h3>Startup &amp; tray</h3></div>
+          <div id="appSettings"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h3>Launching</h3></div>
+          <div id="launchSettings"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h3>Backup</h3></div>
+          <div class="setting-row">
+            <div>
+              <div class="setting-label">Encrypted export / import <span class="pill">portable</span></div>
+              <div class="setting-desc">Saves your accounts to a file protected by a passphrase you choose. Use it to move accounts to another computer. Importing checks the whole file first and never changes your accounts if anything is invalid.</div>
+            </div>
+            <div class="head-actions">
+              <button id="exportBtn" class="btn btn-soft"><svg class="ico"><use href="#i-upload"/></svg><span>Export…</span></button>
+              <button id="importBtn" class="btn btn-soft"><svg class="ico"><use href="#i-download"/></svg><span>Import…</span></button>
+            </div>
+          </div>
+          <div class="setting-row">
+            <div>
+              <div class="setting-label">Automatic local backups <span class="pill muted">this computer only</span></div>
+              <div class="setting-desc">Recent copies of your accounts file live in Rexio’s data folder, protected by this computer’s keyring. A safety net against file damage, not a replacement for an export.</div>
+              <div class="setting-desc strong" id="autoBackupInfo" role="status">Loading…</div>
+            </div>
+            <div class="head-actions">
+              <button id="restoreBackupBtn" class="btn btn-soft">Restore latest…</button>
+              <button id="openBackupsBtn" class="btn btn-soft"><svg class="ico"><use href="#i-folder"/></svg><span>Open folder</span></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h3>About</h3></div>
+          <div class="setting-row">
+            <div><div class="setting-label">Rexio <span id="appVersion" class="pill muted"></span></div><div class="setting-desc">Not affiliated with Roblox Corporation or the Sober / Vinegar project.</div></div>
+            <div class="head-actions">
+              <button id="checkUpdateBtn" class="btn btn-soft">Check for updates</button>
+              <button id="githubBtn" class="btn btn-soft"><svg class="ico"><use href="#i-external"/></svg><span>GitHub</span></button>
+            </div>
+          </div>
+          <div class="setting-row">
+            <div><div class="setting-label">Error log</div><div class="setting-desc">Secrets are redacted before anything is written.</div></div>
+            <button id="openLogBtn" class="btn btn-soft">Open log file</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ================= Dialogs ================= -->
   <div id="confirmOverlay" class="overlay" hidden>
-    <div class="confirm-box">
-      <p id="confirmMessage"></p>
-      <div class="confirm-actions">
-        <button id="confirmCancel" class="btn-cancel">Cancel</button>
-        <button id="confirmOk" class="btn-danger">Remove</button>
+    <div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmMessage">
+      <h3 id="confirmTitle" class="dialog-title">Are you sure?</h3>
+      <p id="confirmMessage" class="dialog-message"></p>
+      <div class="dialog-actions">
+        <button id="confirmCancel" class="btn btn-soft">Cancel</button>
+        <button id="confirmOk" class="btn btn-danger">Remove</button>
       </div>
     </div>
   </div>
 
   <div id="promptOverlay" class="overlay" hidden>
-    <div class="confirm-box">
-      <p id="promptMessage"></p>
-      <input id="promptInput" type="password" class="flag-search" style="margin: 0 0 16px;" />
-      <div class="confirm-actions">
-        <button id="promptCancel" class="btn-cancel">Cancel</button>
-        <button id="promptOk" class="btn-add small">Continue</button>
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="promptTitle" aria-describedby="promptMessage">
+      <h3 id="promptTitle" class="dialog-title">Enter a value</h3>
+      <p id="promptMessage" class="dialog-message"></p>
+      <label id="promptInputLabel" class="sr-only" for="promptInput">Value</label>
+      <input id="promptInput" type="password" class="input dialog-input" autocomplete="off" maxlength="1024" list="promptSuggestions" />
+      <datalist id="promptSuggestions"></datalist>
+      <label id="promptInput2Label" class="sr-only" for="promptInput2" hidden>Repeat passphrase</label>
+      <input id="promptInput2" type="password" class="input dialog-input" placeholder="Repeat passphrase" autocomplete="off" maxlength="1024" hidden />
+      <p id="promptError" class="field-error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button id="promptCancel" class="btn btn-soft">Cancel</button>
+        <button id="promptOk" class="btn btn-primary">Continue</button>
       </div>
     </div>
   </div>
 
-  <div id="macroEditorOverlay" class="overlay" hidden>
-    <div class="confirm-box macro-editor-box">
-      <div class="section-head">
-        <input id="macroEditorName" type="text" class="flag-search macro-name-input" placeholder="Macro name" />
-        <div class="header-actions">
-          <button id="macroUndoBtn" class="btn-icon" title="Undo (Ctrl+Z)">↶</button>
-          <button id="macroRedoBtn" class="btn-icon" title="Redo (Ctrl+Y)">↷</button>
-          <button id="macroCopyAllBtn" class="btn-icon" title="Copy all steps">⧉</button>
-          <button id="macroPasteBtn" class="btn-icon" title="Paste steps">📋</button>
-          <button id="macroExportBtn" class="btn-icon" title="Export to file">⬇</button>
-          <button id="macroValidateBtn" class="btn-icon" title="Validate macro">✓</button>
-        </div>
-      </div>
-      <input id="macroEditorTags" type="text" class="flag-search macro-tags-input" placeholder="Tags, comma-separated (e.g. farming, combat)" />
-      <div id="macroLastRun" class="settings-note macro-last-run" hidden></div>
-      <div id="macroStats" class="settings-note macro-stats" hidden></div>
-
-      <div id="macroTimeline" class="macro-timeline"></div>
-
-      <div class="macro-add-bar">
-        <button class="btn-cancel small" data-add="moveMouse">+ Move mouse</button>
-        <button class="btn-cancel small" data-add="mouseButton">+ Mouse click</button>
-        <button class="btn-cancel small" data-add="keyboardKey">+ Key press</button>
-        <button class="btn-cancel small" data-add="text">+ Type text</button>
-        <button class="btn-cancel small" data-add="wait">+ Wait</button>
-        <button class="btn-cancel small" data-add="waitForPixel">+ Wait for pixel</button>
-        <button class="btn-cancel small" data-add="keyCombo">+ Key combo</button>
-        <button class="btn-cancel small" id="macroAddRunMacroBtn">+ Run macro</button>
-        <select id="macroRunMacroPicker" hidden><option value="">Choose a macro to run…</option></select>
-        <button id="macroAppendRecordBtn" class="btn-cancel small">● Append recording</button>
-      </div>
-
-      <ul id="macroEditorList" class="macro-step-list"></ul>
-      <div id="macroEditorEmpty" class="empty-state" hidden>
-        <p>No steps yet.</p>
-        <span>Add a step above, or record one on the Macros tab.</span>
-      </div>
-
-      <div class="settings-block macro-options-block">
-        <div class="toggle-row">
-          <div>
-            <div class="toggle-label">Repeat</div>
-            <div class="toggle-desc">How many times to run the steps per trigger.</div>
-          </div>
-          <div class="macro-inline-fields">
-            <input id="macroLoops" type="number" min="1" value="1" style="width:70px" />
-            <label class="macro-checkbox-label"><input id="macroLoopForever" type="checkbox" /> Loop until stopped</label>
-          </div>
-        </div>
-        <div class="toggle-row">
-          <div>
-            <div class="toggle-label">Speed</div>
-            <div class="toggle-desc">Scales recorded wait times.</div>
-          </div>
-          <select id="macroSpeed" style="width:100px">
-            <option value="0.5">0.5x</option>
-            <option value="1" selected>1x</option>
-            <option value="1.5">1.5x</option>
-            <option value="2">2x</option>
-            <option value="4">4x</option>
-          </select>
-        </div>
-        <div class="toggle-row">
-          <div>
-            <div class="toggle-label">Scale to current screen</div>
-            <div class="toggle-desc">Rescales absolute positions if this display's resolution differs from when it was recorded.</div>
-          </div>
-          <div class="switch" id="macroScaleToggle"></div>
-        </div>
-        <div class="toggle-row">
-          <div>
-            <div class="toggle-label">Target display</div>
-            <div class="toggle-desc">Which monitor's resolution to scale against (matters on multi-monitor setups).</div>
-          </div>
-          <select id="macroTargetDisplay" style="width:220px"></select>
-        </div>
-        <div class="toggle-row">
-          <div>
-            <div class="toggle-label">Humanize (jitter)</div>
-            <div class="toggle-desc">Randomizes wait times and click/move positions slightly so playback isn't pixel-perfect identical every run.</div>
-          </div>
-          <div class="macro-inline-fields">
-            <div class="switch" id="macroJitterToggle"></div>
-            <label>± ms <input id="macroJitterMs" type="number" min="0" value="30" style="width:60px" /></label>
-            <label>± px <input id="macroJitterPx" type="number" min="0" value="2" style="width:60px" /></label>
-          </div>
-        </div>
-        <div class="toggle-row">
-          <div>
-            <div class="toggle-label">Confirm before Play</div>
-            <div class="toggle-desc">Ask before running from the ▶ Play button (hotkey/pixel/schedule triggers always run immediately). Suggested when a macro types text.</div>
-          </div>
-          <div class="switch" id="macroConfirmToggle"></div>
-        </div>
-      </div>
-
-      <div class="settings-block macro-options-block">
-        <div class="section-head">
-          <h3>Pixel-color trigger</h3>
-          <div class="switch" id="macroPixelToggle"></div>
-        </div>
-        <div id="macroPixelFields" class="macro-inline-fields" hidden>
-          <label>X <input id="macroPixelX" type="number" style="width:70px" /></label>
-          <label>Y <input id="macroPixelY" type="number" style="width:70px" /></label>
-          <label>Color <input id="macroPixelColor" type="color" value="#ff0000" /></label>
-          <label>Tolerance <input id="macroPixelTolerance" type="number" min="0" max="255" value="10" style="width:60px" /></label>
-          <label>Poll (ms) <input id="macroPixelPoll" type="number" min="100" value="300" style="width:70px" /></label>
-          <button id="macroPixelPick" class="btn-cancel small">Pick pixel under cursor</button>
-        </div>
-      </div>
-
-      <div class="settings-block macro-options-block">
-        <div class="section-head">
-          <h3>Schedule</h3>
-          <div class="switch" id="macroScheduleToggle"></div>
-        </div>
-        <div id="macroScheduleFields" class="macro-inline-fields" hidden>
-          <label>Repeats
-            <select id="macroScheduleKind" style="width:110px">
-              <option value="interval">Every N minutes</option>
-              <option value="time">Daily at time</option>
-            </select>
-          </label>
-          <label id="macroScheduleIntervalWrap">Minutes <input id="macroScheduleInterval" type="number" min="1" value="30" style="width:70px" /></label>
-          <label id="macroScheduleTimeWrap" hidden>Time <input id="macroScheduleTime" type="time" value="09:00" /></label>
-        </div>
-      </div>
-
-      <div class="settings-block macro-options-block">
-        <div class="section-head">
-          <h3>Version history</h3>
-        </div>
-        <div class="macro-inline-fields">
-          <select id="macroVersionSelect" style="width:260px"><option value="">No previous versions</option></select>
-          <button id="macroRestoreVersionBtn" class="btn-cancel small">Restore this version</button>
-        </div>
-      </div>
-
-      <div class="confirm-actions">
-        <button id="macroEditorCancel" class="btn-cancel">Cancel</button>
-        <button id="macroEditorSave" class="btn-add small">Save macro</button>
+  <div id="bulkOverlay" class="overlay" hidden>
+    <div class="dialog wide" role="dialog" aria-modal="true" aria-labelledby="bulkTitle" aria-describedby="bulkMessage">
+      <h3 id="bulkTitle" class="dialog-title">Add accounts in bulk</h3>
+      <p id="bulkMessage" class="dialog-message">Paste one <code>.ROBLOSECURITY</code> cookie per line, or pick a text file. Rexio checks each one with Roblox before saving it. Cookies are stored encrypted and are never shown again.</p>
+      <label class="sr-only" for="bulkText">Cookies, one per line</label>
+      <textarea id="bulkText" class="input bulk-text" rows="7" spellcheck="false" autocomplete="off" placeholder="_|WARNING:-DO-NOT-SHARE-THIS…"></textarea>
+      <div id="bulkResults" class="bulk-results" role="status" hidden></div>
+      <div class="dialog-actions">
+        <button id="bulkFileBtn" class="btn btn-soft"><svg class="ico"><use href="#i-folder"/></svg><span>From file…</span></button>
+        <span class="spacer"></span>
+        <button id="bulkCloseBtn" class="btn btn-soft">Close</button>
+        <button id="bulkRunBtn" class="btn btn-primary"><svg class="ico"><use href="#i-upload"/></svg><span>Import</span></button>
       </div>
     </div>
   </div>
 
-  <div id="toastContainer" class="toast-container"></div>
+  <div id="paletteOverlay" class="overlay palette-overlay" hidden>
+    <div class="palette" role="dialog" aria-modal="true" aria-label="Command palette">
+      <div class="palette-input">
+        <svg class="ico"><use href="#i-search"/></svg>
+        <label class="sr-only" for="paletteInput">Type a command or an account name</label>
+        <input id="paletteInput" type="text" placeholder="Type a command or an account name…" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="paletteList" />
+        <kbd>Esc</kbd>
+      </div>
+      <ul id="paletteList" class="palette-list" role="listbox" aria-label="Results"></ul>
+    </div>
+  </div>
 
-  <script src="renderer.js"></script>
+  <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="false"></div>
+
+  <script src="ui.js"></script>
+  <script src="app.js"></script>
+  <script src="accounts.js"></script>
+  <script src="games.js"></script>
+  <script src="friends.js"></script>
+  <script src="stats.js"></script>
+  <script src="bulkadd.js"></script>
+  <script src="activity.js"></script>
   <script src="settings.js"></script>
-  <script src="macros.js"></script>
+  <script src="palette.js"></script>
 </body>
 </html>

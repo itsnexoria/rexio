@@ -1,24 +1,25 @@
 {
   "name": "rexio",
   "productName": "Rexio",
-  "version": "0.1.0",
-  "description": "Roblox account manager - add accounts and launch straight into Sober.",
+  "version": "3.3.0",
+  "description": "Roblox account manager - groups, saved games, friends, bulk import, stats, launch history and a FastFlag editor.",
   "author": {
-    "name": "Willem",
-    "email": "willem@example.com"
+    "name": "Nexoria",
+    "email": "support@nexorealm.org"
   },
-  "homepage": "https://github.com/willem/rexio",
+  "homepage": "https://github.com/itsnexoria/rexio",
   "main": "src/main.js",
   "scripts": {
     "postinstall": "electron-builder install-app-deps",
     "start": "electron .",
-    "dist": "electron-builder --linux deb",
-    "dist:win": "electron-builder --win nsis"
+    "check": "node scripts/check.js",
+    "test": "node scripts/test.js",
+    "verify": "npm run check && npm test",
+    "dist": "electron-builder --linux deb --publish never",
+    "dist:win": "electron-builder --win nsis --publish never"
   },
   "dependencies": {
-    "electron-updater": "^6.3.0",
-    "uiohook-napi": "^1.5.5",
-    "@nut-tree-fork/nut-js": "^4.2.6"
+    "electron-updater": "^6.3.0"
   },
   "devDependencies": {
     "electron": "^31.0.0",
@@ -27,19 +28,44 @@
   "build": {
     "appId": "com.rexio.app",
     "productName": "Rexio",
-    "files": ["src/**/*", "renderer/**/*", "package.json"],
+    "files": [
+      "src/**/*",
+      "renderer/**/*",
+      "package.json",
+      "!**/*.test.js"
+    ],
     "linux": {
-      "target": ["deb"],
+      "target": [
+        {
+          "target": "deb",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
       "category": "Game",
       "icon": "renderer/icon.png",
       "executableName": "rexio"
     },
     "deb": {
-      "depends": ["libgtk-3-0", "libnotify4", "libnss3", "libxss1", "libxtst6", "xdg-utils"]
+      "depends": [
+        "libgtk-3-0",
+        "libnotify4",
+        "libnss3",
+        "libxss1",
+        "xdg-utils"
+      ]
     },
     "win": {
-      "target": ["nsis"],
-      "icon": "renderer/icon.png"
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico"
     },
     "nsis": {
       "oneClick": false,
@@ -49,6 +75,17 @@
       "provider": "github",
       "owner": "itsnexoria",
       "repo": "rexio"
-    }
+    },
+    "artifactName": "${productName}-${version}-${os}-${arch}.${ext}"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/itsnexoria/rexio.git"
+  },
+  "bugs": {
+    "url": "https://github.com/itsnexoria/rexio/issues"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }

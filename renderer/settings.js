@@ -1,281 +1,402 @@
-const SOBER_GENERAL_FIELDS = [
-  { key: 'discord_rpc_enabled', label: 'Discord Rich Presence', desc: 'Show your Roblox activity on Discord.', type: 'bool' },
-  { key: 'discord_rpc_show_join_button', label: 'Discord join button', desc: 'Let friends join your game from Discord.', type: 'bool' },
-  { key: 'enable_gamemode', label: 'GameMode', desc: 'Use Feral Interactive GameMode for a performance boost.', type: 'bool' },
-  { key: 'enable_hidpi', label: 'HiDPI scaling', desc: 'Optimize rendering for high-resolution displays.', type: 'bool' },
-  { key: 'allow_gamepad_permission', label: 'Gamepad access', desc: 'Allow Roblox to detect connected controllers.', type: 'bool' },
-  { key: 'close_on_leave', label: 'Close on leave', desc: 'Quit Sober automatically after leaving a game.', type: 'bool' },
-  { key: 'server_location_indicator_enabled', label: 'Server location indicator', desc: 'Show the server region in-game.', type: 'bool' },
-  { key: 'use_console_experience', label: 'Console experience', desc: 'Use the console-oriented UI layout.', type: 'bool' },
-  { key: 'use_libsecret', label: 'Use libsecret', desc: 'Store credentials via the system keyring instead of plaintext.', type: 'bool' },
-  { key: 'use_opengl', label: 'Force OpenGL', desc: 'Use OpenGL instead of Vulkan (for GPUs without Vulkan support).', type: 'bool' },
-  { key: 'enable_mobile_home_screen', label: 'Mobile home screen', desc: 'Use the mobile-style home screen layout.', type: 'bool' },
-  { key: 'graphics_optimization_mode', label: 'Graphics optimization', type: 'select', options: ['performance', 'balanced', 'quality'] },
-  { key: 'touch_mode', label: 'Touch mode', type: 'select', options: ['off', 'fake-off', 'on'] },
-];
+// Client settings (Sober / FastFlags) and app settings.
+(function () {
+  const { h, icon, toast, confirmDialog, alertDialog, promptDialog, setSwitch, withBusy, errText, clear, timeAgo, plural } = window.ui;
+  const $ = (id) => document.getElementById(id);
 
-let currentConfig = null;
-let platform = 'linux';
-let platformLoaded = false;
-let appTabLoaded = false;
-
-function parseFlagValue(str) {
-  try {
-    return JSON.parse(str);
-  } catch {
-    return str;
+  // ---------------------------------------------------------------------
+  // Shared: a labelled row with a switch
+  // ---------------------------------------------------------------------
+  let rowCounter = 0;
+  function switchRow(label, desc, value, onToggle) {
+    const labelId = `sw-${++rowCounter}`;
+    const sw = h('button', { type: 'button', class: 'switch', role: 'switch', aria: { labelledby: labelId, checked: Boolean(value) } });
+    setSwitch(sw, Boolean(value));
+    sw.addEventListener('click', async () => {
+      const next = !sw.classList.contains('on');
+      sw.disabled = true;
+      try {
+        const res = await onToggle(next);
+        if (res && res.ok === false) throw new Error(res.error);
+        setSwitch(sw, next);
+      } catch (e) {
+        toast(`Couldn't change that setting: ${errText(e)}`, 'error');
+      } finally { sw.disabled = false; }
+    });
+    return h('div', { class: 'setting-row' },
+      h('div', {}, h('div', { class: 'setting-label', id: labelId, text: label }), desc ? h('div', { class: 'setting-desc', text: desc }) : null), sw);
   }
-}
 
-function renderGeneral() {
-  const container = document.getElementById('generalSettings');
-  container.innerHTML = '';
-  if (platform !== 'linux') return; // no equivalent general settings on Windows
-
-  SOBER_GENERAL_FIELDS.forEach((field) => {
-    const row = document.createElement('div');
-
-    if (field.type === 'bool') {
-      row.className = 'toggle-row';
-      const isOn = Boolean(currentConfig[field.key]);
-      row.innerHTML = `
-        <div>
-          <div class="toggle-label">${field.label}</div>
-          ${field.desc ? `<div class="toggle-desc">${field.desc}</div>` : ''}
-        </div>
-        <div class="switch ${isOn ? 'on' : ''}"></div>
-      `;
-      const sw = row.querySelector('.switch');
-      sw.onclick = () => {
-        currentConfig[field.key] = !currentConfig[field.key];
-        sw.classList.toggle('on', currentConfig[field.key]);
-      };
-    } else {
-      row.className = 'toggle-row select-row';
-      const current = currentConfig[field.key] ?? field.options[0];
-      row.innerHTML = `
-        <div class="toggle-label">${field.label}</div>
-        <select>
-          ${field.options.map((o) => `<option value="${o}" ${o === current ? 'selected' : ''}>${o}</option>`).join('')}
-        </select>
-      `;
-      row.querySelector('select').onchange = (e) => {
-        currentConfig[field.key] = e.target.value;
-      };
-    }
-
-    container.appendChild(row);
-  });
-}
-
-function renderFlags(filter = '') {
-  const list = document.getElementById('flagList');
-  list.innerHTML = '';
-  const flags = currentConfig.fflags || {};
-  const keys = Object.keys(flags)
-    .filter((k) => k.toLowerCase().includes(filter.toLowerCase()))
-    .sort();
-
-  keys.forEach((key) => {
-    const row = document.createElement('div');
-    row.className = 'flag-row';
-    row.innerHTML = `
-      <span class="flag-key" title="${key}">${key}</span>
-      <input class="flag-value" value="${String(flags[key])}" />
-      <button class="flag-remove" title="Remove flag">✕</button>
-    `;
-    row.querySelector('.flag-value').onchange = (e) => {
-      currentConfig.fflags[key] = parseFlagValue(e.target.value);
-    };
-    row.querySelector('.flag-remove').onclick = () => {
-      delete currentConfig.fflags[key];
-      row.remove();
-    };
-    list.appendChild(row);
-  });
-}
-
-function showConfigError(message) {
-  const box = document.getElementById('configError');
-  if (!message) {
-    box.hidden = true;
-    return;
+  function selectRow(label, desc, options, value, onChange) {
+    const id = `sel-${++rowCounter}`;
+    const sel = h('select', { id, class: 'select' }, options.map((o) => h('option', { value: String(o.value), text: o.label, selected: String(o.value) === String(value) })));
+    sel.addEventListener('change', () => onChange(sel.value));
+    return h('div', { class: 'setting-row' },
+      h('div', {}, h('label', { class: 'setting-label', for: id, text: label }), desc ? h('div', { class: 'setting-desc', text: desc }) : null), sel);
   }
-  box.hidden = false;
-  box.textContent = message;
-}
 
-window.initPlatformSettings = async function initPlatformSettings() {
-  if (platformLoaded) return;
-  platformLoaded = true;
-
-  platform = await window.api.getPlatform();
-  const isWin = platform === 'win32';
-
-  document.getElementById('platformTitle').textContent = isWin ? 'Roblox Settings' : 'Sober Settings';
-  const platformTab = document.querySelector('.tab[data-view="platform"]');
-  platformTab.textContent = isWin ? 'Roblox Settings' : 'Sober Settings';
-  if (platformTab.classList.contains('active') && window.moveIndicatorTo) window.moveIndicatorTo(platformTab);
-  document.getElementById('platformNote').innerHTML = isWin
-    ? 'Edits <code>ClientAppSettings.json</code> in your current Roblox install folder. Only a small allowlist of FastFlags is actually honored by the client, and this file is wiped every time Roblox updates.'
-    : "Edits Sober's <code>config.json</code> directly. Invalid FFlags can stop Sober from launching — when in doubt, leave it alone.";
-
-  document.getElementById('flagSearch').oninput = (e) => renderFlags(e.target.value);
-
-  document.getElementById('addFlagBtn').onclick = () => {
-    const keyInput = document.getElementById('newFlagKey');
-    const valInput = document.getElementById('newFlagValue');
-    const key = keyInput.value.trim();
-    if (!key) return;
-    currentConfig.fflags = currentConfig.fflags || {};
-    currentConfig.fflags[key] = parseFlagValue(valInput.value.trim() || 'True');
-    keyInput.value = '';
-    valInput.value = '';
-    renderFlags(document.getElementById('flagSearch').value);
-  };
-
-  document.getElementById('saveConfigBtn').onclick = async () => {
-    const btn = document.getElementById('saveConfigBtn');
-    btn.disabled = true;
-    btn.textContent = 'Saving…';
-    const result = await window.api.saveConfig(currentConfig);
-    if (!result.ok) {
-      showConfigError('Save failed: ' + result.error);
-    } else {
-      showConfigError('');
-      toast((isWin ? 'Roblox' : 'Sober') + ' settings saved.', 'success');
-    }
-    btn.disabled = false;
-    btn.textContent = 'Save changes';
-  };
-
-  const result = await window.api.loadConfig();
-  if (!result.ok) {
-    showConfigError(
-      (isWin
-        ? "Couldn't read Roblox's ClientAppSettings.json (" 
-        : "Couldn't read Sober's config (") +
-        result.error +
-        (isWin ? '). Launch Roblox at least once first.' : '). Launch Sober at least once to generate it.')
-    );
-    return;
-  }
-  currentConfig = result.config;
-  document.getElementById('generalSettings').hidden = isWin;
-  renderGeneral();
-  renderFlags();
-};
-
-window.initAppSettings = async function initAppSettings() {
-  if (appTabLoaded) return;
-  appTabLoaded = true;
-
-  const container = document.getElementById('appSettings');
-  const [autoLaunch, minimizeToTray, showTrayIcon, showRobux] = await Promise.all([
-    window.api.getAutoLaunch(),
-    window.api.getPreference('minimizeToTray'),
-    window.api.getPreference('showTrayIcon'),
-    window.api.getPreference('showRobux'),
-  ]);
-
-  const rows = [
-    {
-      key: 'autoLaunch',
-      label: 'Start Rexio on login',
-      desc: 'Launches Rexio automatically in the background when you sign in.',
-      value: autoLaunch,
-      onToggle: (v) => window.api.setAutoLaunch(v),
-    },
-    {
-      key: 'showTrayIcon',
-      label: 'Show tray icon',
-      desc: 'Adds a Rexio icon to the system tray with a quick-launch menu.',
-      value: showTrayIcon,
-      onToggle: (v) => window.api.setPreference('showTrayIcon', v),
-    },
-    {
-      key: 'minimizeToTray',
-      label: 'Minimize to tray on close',
-      desc: 'Closing the window hides Rexio instead of quitting it.',
-      value: minimizeToTray,
-      onToggle: (v) => window.api.setPreference('minimizeToTray', v),
-    },
-    {
-      key: 'showRobux',
-      label: 'Show Robux balance',
-      desc: "Fetches each account's balance. Turn off before screen-sharing if you'd rather not show it.",
-      value: showRobux,
-      onToggle: (v) => window.api.setPreference('showRobux', v),
-    },
+  // ---------------------------------------------------------------------
+  // Client settings
+  // ---------------------------------------------------------------------
+  const SOBER_GROUPS = [
+    { title: 'Performance', fields: [
+      { key: 'enable_gamemode', label: 'GameMode', desc: 'Use Feral Interactive GameMode for a performance boost.', type: 'bool' },
+      { key: 'graphics_optimization_mode', label: 'Graphics optimization', desc: 'Trade visual quality for speed or the other way round.', type: 'select', options: ['performance', 'balanced', 'quality'] },
+      { key: 'use_opengl', label: 'Force OpenGL', desc: 'Use OpenGL instead of Vulkan (for GPUs without Vulkan support).', type: 'bool' },
+      { key: 'enable_hidpi', label: 'HiDPI scaling', desc: 'Optimize rendering for high-resolution displays.', type: 'bool' },
+    ] },
+    { title: 'Display & input', fields: [
+      { key: 'server_location_indicator_enabled', label: 'Server location indicator', desc: 'Show the server region in-game.', type: 'bool' },
+      { key: 'use_console_experience', label: 'Console experience', desc: 'Use the console-oriented UI layout.', type: 'bool' },
+      { key: 'enable_mobile_home_screen', label: 'Mobile home screen', desc: 'Use the mobile-style home screen layout.', type: 'bool' },
+      { key: 'touch_mode', label: 'Touch mode', type: 'select', options: ['off', 'fake-off', 'on'] },
+      { key: 'allow_gamepad_permission', label: 'Gamepad access', desc: 'Allow Roblox to detect connected controllers.', type: 'bool' },
+    ] },
+    { title: 'Discord', fields: [
+      { key: 'discord_rpc_enabled', label: 'Discord Rich Presence', desc: 'Show your Roblox activity on Discord.', type: 'bool' },
+      { key: 'discord_rpc_show_join_button', label: 'Discord join button', desc: 'Let friends join your game from Discord.', type: 'bool' },
+    ] },
+    { title: 'Behaviour', fields: [
+      { key: 'close_on_leave', label: 'Close on leave', desc: 'Quit Sober automatically after leaving a game.', type: 'bool' },
+      { key: 'use_libsecret', label: 'Use libsecret', desc: 'Store credentials via the system keyring instead of plaintext.', type: 'bool' },
+    ] },
   ];
 
-  container.innerHTML = rows
-    .map(
-      (r) => `
-    <div class="toggle-row">
-      <div>
-        <div class="toggle-label">${r.label}</div>
-        <div class="toggle-desc">${r.desc}</div>
-      </div>
-      <div class="switch ${r.value ? 'on' : ''}" data-key="${r.key}"></div>
-    </div>
-  `
-    )
-    .join('');
+  // Mirrors src/flags.js so mistakes are caught before saving; the main process re-validates.
+  const FLAG_NAME_RE = /^[A-Za-z][A-Za-z0-9_]{0,127}$/;
+  const FORBIDDEN = new Set(['__proto__', 'constructor', 'prototype']);
 
-  rows.forEach((r) => {
-    const sw = container.querySelector(`.switch[data-key="${r.key}"]`);
-    sw.onclick = async () => {
-      const next = !sw.classList.contains('on');
-      await r.onToggle(next);
-      sw.classList.toggle('on', next);
-    };
-  });
+  let config = null;        // working copy
+  let savedJson = '';       // what is on disk, for the dirty check
+  let platform = 'linux';
+  let platformStarted = false;
+  let presets = [];
 
-  document.getElementById('openBackupsBtn').onclick = () => window.api.openBackupsFolder();
-  window.api.getBackupInfo().then((info) => {
-    const el = document.getElementById('autoBackupInfo');
-    el.textContent = info.latest
-      ? `${info.count} kept, most recent ${timeAgo(info.latest)}.`
-      : 'None yet — the first one is written shortly after Rexio starts.';
-  });
+  const parseFlagValue = (str) => { try { return JSON.parse(str); } catch { return str; } };
+  const isDirty = () => config !== null && JSON.stringify(config) !== savedJson;
+  const boolLike = (v) => typeof v === 'boolean' || (typeof v === 'string' && /^(true|false)$/i.test(v));
+  const boolOf = (v) => (typeof v === 'boolean' ? v : v.toLowerCase() === 'true');
 
-  document.getElementById('exportBtn').onclick = async () => {
-    const pass = await window.promptDialog('Set a passphrase to protect this backup:');
-    if (!pass) return;
-    const result = await window.api.exportAccounts(pass);
-    if (result.canceled) return;
-    if (result.ok) toast(`Exported to ${result.filePath}`, 'success');
-    else toast('Export failed: ' + result.error, 'error');
-  };
+  function updateDirty() {
+    const dirty = isDirty();
+    $('unsavedBadge').hidden = !dirty;
+    $('saveConfigBtn').disabled = !dirty;
+  }
 
-  document.getElementById('importBtn').onclick = async () => {
-    const pass = await window.promptDialog('Enter the passphrase for this backup:');
-    if (!pass) return;
-    const result = await window.api.importAccounts(pass);
-    if (result.canceled) return;
-    if (result.ok) toast(`Imported ${result.count} account(s).`, 'success');
-    else toast(result.error, 'error');
-  };
+  function showConfigError(message) {
+    const box = $('configError');
+    box.hidden = !message;
+    box.textContent = message || '';
+  }
 
-  window.api.getVersion().then((v) => {
-    document.getElementById('appVersion').textContent = `v${v}`;
-  });
+  function showFlagError(message) {
+    const el = $('flagError');
+    el.hidden = !message;
+    el.textContent = message || '';
+  }
 
-  document.getElementById('checkUpdateBtn').onclick = async () => {
-    const btn = document.getElementById('checkUpdateBtn');
-    btn.disabled = true;
-    btn.textContent = 'Checking…';
-    const result = await window.api.checkForUpdates();
-    btn.disabled = false;
+  function checkFlag(name) {
+    if (!name) return 'Enter a flag name.';
+    if (FORBIDDEN.has(name)) return `"${name}" isn't allowed as a flag name.`;
+    if (!FLAG_NAME_RE.test(name)) return 'Flag names may only contain letters, digits and underscores, and must start with a letter.';
+    return null;
+  }
+
+  function renderGeneral() {
+    const box = $('generalSettings');
+    clear(box);
+    box.hidden = platform === 'win32'; // Windows has no equivalent of Sober's general settings
+    if (box.hidden) return;
+    const card = h('div', { class: 'card' }, h('div', { class: 'card-head' }, h('div', {}, h('h3', { text: 'Sober' }), h('p', { class: 'card-sub', text: 'General settings read from and written to Sober’s config.json.' }))));
+    SOBER_GROUPS.forEach((group) => {
+      card.append(h('div', { class: 'settings-group-title', text: group.title }));
+      group.fields.forEach((f) => {
+        if (f.type === 'bool') {
+          card.append(switchRow(f.label, f.desc, config[f.key], (on) => { config[f.key] = on; updateDirty(); }));
+        } else {
+          card.append(selectRow(f.label, f.desc, f.options.map((o) => ({ value: o, label: o })), config[f.key] ?? f.options[0], (v) => { config[f.key] = v; updateDirty(); }));
+        }
+      });
+    });
+    box.append(card);
+  }
+
+  function presetActive(p) {
+    return Object.entries(p.flags).every(([k, v]) => config.fflags[k] === v);
+  }
+
+  function renderPresets() {
+    const box = $('presetList');
+    clear(box);
+    box.parentElement.hidden = presets.length === 0;
+    presets.forEach((p) => {
+      const on = presetActive(p);
+      const chip = h('button', { class: `chip${on ? ' active' : ''}`, type: 'button', title: p.desc, aria: { pressed: on } }, icon(on ? 'check' : 'plus'), p.name);
+      chip.addEventListener('click', () => {
+        if (presetActive(p)) { Object.keys(p.flags).forEach((k) => { delete config.fflags[k]; }); toast(`Removed ${p.name}.`); }
+        else { Object.assign(config.fflags, p.flags); toast(`Added ${p.name}. Press Save to apply it.`); }
+        updateDirty();
+        renderFlags();
+      });
+      box.append(chip);
+    });
+  }
+
+  function renderFlags() {
+    const listEl = $('flagList');
+    const filter = $('flagSearch').value.trim().toLowerCase();
+    clear(listEl);
+    const flags = config.fflags || {};
+    const all = Object.keys(flags);
+    $('flagCount').textContent = String(all.length);
+    const keys = all.filter((k) => k.toLowerCase().includes(filter)).sort();
+    $('flagEmpty').hidden = keys.length > 0;
+    $('flagEmpty').firstElementChild.textContent = filter ? 'No flags match your search.' : 'No FastFlags set. Add one above or pick a preset.';
+    keys.forEach((key) => {
+      let control;
+      const value = flags[key];
+      if (boolLike(value)) {
+        const labelId = `flag-${++rowCounter}`;
+        const tag = h('span', { class: 'tag', id: labelId, text: boolOf(value) ? 'True' : 'False' });
+        const sw = h('button', { type: 'button', class: 'switch', role: 'switch', aria: { labelledby: labelId, checked: boolOf(value) } });
+        setSwitch(sw, boolOf(value));
+        sw.addEventListener('click', () => {
+          const next = !sw.classList.contains('on');
+          setSwitch(sw, next);
+          tag.textContent = next ? 'True' : 'False';
+          config.fflags[key] = typeof value === 'boolean' ? next : (next ? 'True' : 'False');
+          updateDirty();
+          renderPresets();
+        });
+        control = h('div', { class: 'flag-bool' }, sw, tag);
+      } else {
+        control = h('input', { class: 'flag-value', value: String(value), maxLength: 512, autocomplete: 'off', spellcheck: false, 'aria-label': `Value of ${key}` });
+        control.addEventListener('change', () => { config.fflags[key] = parseFlagValue(control.value); updateDirty(); renderPresets(); renderFlags(); });
+      }
+      const remove = h('button', { class: 'icon-btn flag-remove', type: 'button', title: 'Remove flag', 'aria-label': `Remove ${key}` }, icon('x'));
+      remove.addEventListener('click', () => { delete config.fflags[key]; updateDirty(); renderPresets(); renderFlags(); });
+      listEl.append(h('div', { class: 'flag-row' }, h('span', { class: 'flag-key', title: key, text: key }), control, remove));
+    });
+  }
+
+  async function loadConfig() {
+    showConfigError('');
+    $('configBody').hidden = true;
+    $('configLoading').hidden = false;
+    $('saveConfigBtn').disabled = true;
+    let result;
+    try { result = await window.api.loadConfig(); } catch (e) { result = { ok: false, error: errText(e) }; }
+    $('configLoading').hidden = true;
     if (!result.ok) {
-      btn.textContent = 'Check for updates';
-      toast(result.error, 'error');
-    } else {
-      btn.textContent = result.version ? `Update to v${result.version} available` : 'Up to date';
-      setTimeout(() => (btn.textContent = 'Check for updates'), 4000);
+      config = null;
+      savedJson = '';
+      showConfigError(result.error);
+      updateDirty();
+      return;
     }
-  };
+    config = result.config;
+    if (!config.fflags || typeof config.fflags !== 'object') config.fflags = {};
+    savedJson = JSON.stringify(config);
+    $('configBody').hidden = false;
+    renderGeneral();
+    renderPresets();
+    renderFlags();
+    updateDirty();
+  }
 
-  document.getElementById('openLogBtn').onclick = () => window.api.openLogFile();
-};
+  async function saveConfig() {
+    if (!config) return;
+    const isWin = platform === 'win32';
+    await withBusy($('saveConfigBtn'), 'Saving…', async () => {
+      let result;
+      try { result = await window.api.saveConfig(config); } catch (e) { result = { ok: false, error: errText(e) }; }
+      if (!result.ok) { showConfigError(`Not saved: ${result.error}`); return; }
+      showConfigError('');
+      toast(`${isWin ? 'Roblox' : 'Sober'} settings saved.`, 'success');
+      await loadConfig(); // show what is actually on disk now
+    });
+    updateDirty();
+  }
+
+  async function initPlatformSettings() {
+    if (platformStarted) return;
+    platformStarted = true;
+    try { platform = await window.api.getPlatform(); } catch { /* keep default */ }
+    const isWin = platform === 'win32';
+    try { presets = await window.api.getFlagPresets(); } catch { presets = []; }
+
+    const note = $('platformNote');
+    clear(note);
+    if (isWin) {
+      note.append('Edits ', h('code', { text: 'ClientAppSettings.json' }), ' in your newest Roblox install folder. Roblox honors only a small allowlist of FastFlags, and the file is wiped whenever Roblox updates.');
+    } else {
+      note.append('Edits Sober’s ', h('code', { text: 'config.json' }), ' directly (a backup is kept as ', h('code', { text: 'config.json.rexio-bak' }), '). Invalid FastFlags can stop Sober from launching.');
+    }
+
+    $('flagSearch').addEventListener('input', renderFlags);
+    $('reloadConfigBtn').addEventListener('click', async () => {
+      if (isDirty() && !(await confirmDialog('Discard your unsaved changes and reload from disk?', { title: 'Reload settings', okLabel: 'Discard & reload' }))) return;
+      loadConfig();
+    });
+    $('saveConfigBtn').addEventListener('click', saveConfig);
+
+    const addFlag = () => {
+      if (!config) return;
+      const key = $('newFlagKey').value.trim();
+      const err = checkFlag(key);
+      if (err) { showFlagError(err); $('newFlagKey').focus(); return; }
+      const raw = $('newFlagValue').value.trim();
+      const existed = Object.prototype.hasOwnProperty.call(config.fflags, key);
+      config.fflags[key] = parseFlagValue(raw || 'True');
+      $('newFlagKey').value = '';
+      $('newFlagValue').value = '';
+      showFlagError('');
+      $('flagSearch').value = '';
+      updateDirty();
+      renderPresets();
+      renderFlags();
+      if (existed) toast(`${key} already existed — its value was updated.`);
+      $('newFlagKey').focus();
+    };
+    $('addFlagBtn').addEventListener('click', addFlag);
+    [$('newFlagKey'), $('newFlagValue')].forEach((el) => el.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addFlag(); } }));
+    $('newFlagKey').addEventListener('input', () => showFlagError(''));
+
+    $('exportFlagsBtn').addEventListener('click', async () => {
+      if (!config) return;
+      const r = await window.api.exportFlags(config.fflags);
+      if (r.canceled) return;
+      if (!r.ok) { toast(r.error, 'error'); return; }
+      toast(`Exported ${plural(r.count, 'flag')} to ${r.filePath}`, 'success');
+    });
+
+    $('importFlagsBtn').addEventListener('click', async () => {
+      if (!config) return;
+      const r = await window.api.importFlags();
+      if (r.canceled) return;
+      if (!r.ok) { toast(r.error, 'error'); return; }
+      Object.assign(config.fflags, r.fflags);
+      updateDirty();
+      renderPresets();
+      renderFlags();
+      toast(`Imported ${plural(r.count, 'flag')}. Press Save to apply them.`, 'success');
+    });
+
+    await loadConfig();
+  }
+  window.rexio.views.platform = { show: initPlatformSettings };
+
+  // ---------------------------------------------------------------------
+  // App settings
+  // ---------------------------------------------------------------------
+  const ACCENTS = [
+    ['crimson', 'Crimson'], ['violet', 'Violet'], ['azure', 'Azure'], ['emerald', 'Emerald'], ['amber', 'Amber'], ['rose', 'Rose'],
+  ];
+  let appStarted = false;
+
+  function describeBackup(info) {
+    const parts = [];
+    if (info.latest) parts.push(`${info.count} kept, most recent ${timeAgo(info.latest)}.`);
+    else parts.push('None yet — the first one is written shortly after Rexio starts, once you have accounts.');
+    if (info.last && info.last.status === 'error') parts.push(`The last backup attempt failed: ${info.last.reason}`);
+    return parts.join(' ');
+  }
+
+  async function refreshBackupInfo() {
+    const el = $('autoBackupInfo');
+    try { el.textContent = describeBackup(await window.api.getBackupInfo()); } catch (e) { el.textContent = `Couldn't read backup status: ${errText(e)}`; }
+  }
+
+  async function initAppSettings() {
+    if (appStarted) { refreshBackupInfo(); return; }
+    appStarted = true;
+    const prefs = window.rexio.prefs;
+
+    // appearance
+    window.ui.segmented($('themeSeg'), [{ value: 'dark', label: 'Dark' }, { value: 'light', label: 'Light' }, { value: 'system', label: 'System' }], prefs.theme, (v) => window.rexio.setPref('theme', v).catch(() => {}));
+    window.ui.segmented($('densitySeg'), [{ value: 'cozy', label: 'Cozy' }, { value: 'compact', label: 'Compact' }], prefs.density, (v) => window.rexio.setPref('density', v).catch(() => {}));
+    const swatchBox = $('accentSwatches');
+    const swatches = ACCENTS.map(([value, label]) => {
+      const b = h('button', { class: 'swatch', type: 'button', dataset: { accent: value }, title: label, aria: { label, pressed: prefs.accent === value } });
+      b.addEventListener('click', () => {
+        window.rexio.setPref('accent', value).then(() => swatches.forEach((s) => s.setAttribute('aria-pressed', s === b))).catch(() => {});
+      });
+      swatchBox.append(b);
+      return b;
+    });
+
+    // startup & tray
+    let autoLaunch = false;
+    try { autoLaunch = await window.api.getAutoLaunch(); } catch { /* shown as off */ }
+    const startup = $('appSettings');
+    startup.append(
+      switchRow('Start Rexio on login', 'Launches Rexio automatically in the background when you sign in.', autoLaunch, (v) => window.api.setAutoLaunch(v)),
+      switchRow('Show tray icon', 'Adds a Rexio icon to the system tray with a quick-launch menu (favourites first).', prefs.showTrayIcon, (v) => window.rexio.setPref('showTrayIcon', v)),
+      switchRow('Minimize to tray on close', 'Closing the window hides Rexio instead of quitting it. Needs the tray icon.', prefs.minimizeToTray, (v) => window.rexio.setPref('minimizeToTray', v)),
+      switchRow('Notify me when a session expires', 'Shows a desktop notification when an account needs to log in again (only while Rexio isn’t in front).', prefs.notifyExpiry, (v) => window.rexio.setPref('notifyExpiry', v)),
+      switchRow('Show Robux balance', "Fetches each account's balance. Turn off before screen-sharing if you'd rather not show it.", prefs.showRobux, (v) => window.rexio.setPref('showRobux', v)),
+    );
+
+    // launching
+    $('launchSettings').append(
+      switchRow('Confirm before launching several accounts', 'Asks once before “Launch” runs on a multi-account selection.', prefs.confirmLaunchAll, (v) => window.rexio.setPref('confirmLaunchAll', v)),
+      selectRow('Delay between launches', 'How long to wait between accounts when launching a selection.',
+        [1, 2, 3, 5, 10].map((n) => ({ value: n, label: `${n} second${n === 1 ? '' : 's'}` })), prefs.bulkLaunchDelaySec,
+        (v) => window.rexio.setPref('bulkLaunchDelaySec', Number(v)).catch(() => {})),
+    );
+
+    // backup
+    $('openBackupsBtn').addEventListener('click', async () => {
+      const r = await window.api.openBackupsFolder();
+      if (r && r.ok === false) toast(`Couldn't open the folder: ${r.error}`, 'error');
+    });
+
+    $('restoreBackupBtn').addEventListener('click', () => withBusy($('restoreBackupBtn'), 'Restoring…', async () => {
+      const r = await window.api.restoreLatestBackup();
+      if (r.canceled) return;
+      if (!r.ok) { toast(r.error, 'error'); return; }
+      toast(`Restored ${r.count} account(s) from ${r.from}.`, 'success');
+      window.rexio.accounts.reload();
+    }));
+
+    $('exportBtn').addEventListener('click', async () => {
+      const pass = await promptDialog('Choose a passphrase to protect this file. You will need it to import the accounts again — it cannot be recovered.', { title: 'Export accounts', okLabel: 'Choose file…', confirmField: true });
+      if (!pass) return;
+      const r = await window.api.exportAccounts(pass);
+      if (r.canceled) return;
+      if (!r.ok) { toast(`Export failed: ${r.error}`, 'error'); return; }
+      toast(`Exported ${r.count} account(s) to ${r.filePath}`, 'success');
+      if (r.skipped && r.skipped.length) await alertDialog('Some accounts were not exported', [`These accounts couldn't be decrypted on this machine and were left out: ${r.skipped.join(', ')}.`, 'Log in to them again, then export again.']);
+    });
+
+    $('importBtn').addEventListener('click', async () => {
+      const pass = await promptDialog('Enter the passphrase for the backup file.', { title: 'Import accounts', okLabel: 'Choose file…' });
+      if (!pass) return;
+      const r = await window.api.importAccounts(pass);
+      if (r.canceled) return;
+      if (!r.ok) { toast(`Import failed: ${r.error}`, 'error'); return; }
+      toast(`Imported ${r.total} account(s): ${r.added} new, ${r.updated} updated.`, 'success');
+      window.rexio.accounts.reload();
+    });
+
+    // about
+    window.api.getVersion().then((v) => { $('appVersion').textContent = `v${v}`; }).catch(() => {});
+    $('checkUpdateBtn').addEventListener('click', async () => {
+      const btn = $('checkUpdateBtn');
+      btn.disabled = true;
+      btn.textContent = 'Checking…';
+      const r = await window.api.checkForUpdates();
+      btn.disabled = false;
+      if (!r.ok) { btn.textContent = 'Check for updates'; toast(r.error, 'error'); return; }
+      btn.textContent = r.version ? `Update to v${r.version} available` : 'Up to date';
+      setTimeout(() => { btn.textContent = 'Check for updates'; }, 4000);
+    });
+    $('githubBtn').addEventListener('click', () => window.api.openExternal('https://github.com/itsnexoria/rexio'));
+    $('openLogBtn').addEventListener('click', async () => {
+      const r = await window.api.openLogFile();
+      if (r && r.ok === false) toast(`Couldn't open the log: ${r.error}`, 'error');
+    });
+
+    refreshBackupInfo();
+  }
+  window.rexio.views.app = { show: initAppSettings };
+})();

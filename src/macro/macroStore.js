@@ -1,186 +1,224 @@
 const fs = require('fs');
 const path = require('path');
-const { app } = require('electron');
+const crypto = require('crypto');
+const { writeJsonAtomic, readJsonFile, quarantineFile } = require('../atomicFile');
+const notices = require('../notices');
+const V = require('./validate');
 
-const filePath = () => path.join(app.getPath('userData'), 'macros.json');
-const versionsFilePath = () => path.join(app.getPath('userData'), 'macro-versions.json');
 const MAX_VERSIONS_PER_MACRO = 10;
+const MAX_MACROS = 1000;
 
-function readAll() {
-  try {
-    return JSON.parse(fs.readFileSync(filePath(), 'utf8'));
-  } catch {
-    return [];
+// Factory so tests can point the store at a temp directory. Macro fields are
+// documented in validate.js; see normalizeMacro for the accepted shape.
+function createMacroStore({ getDir, log = { error() {}, info() {} } }) {
+  const filePath = () => path.join(getDir(), 'macros.json');
+  const versionsPath = () => path.join(getDir(), 'macro-versions.json');
+  let cache = null; // { sig, list }
+  const clone = (v) => structuredClone(v);
+
+  function sigOf(file) {
+    try {
+      const s = fs.statSync(file);
+      return `${s.mtimeMs}:${s.size}`;
+    } catch {
+      return 'missing';
+    }
   }
-}
 
-function writeAll(macros) {
-  fs.writeFileSync(filePath(), JSON.stringify(macros, null, 2));
-}
+  function readAll() {
+    const file = filePath();
+    const sig = sigOf(file);
+    if (cache && cache.sig === sig) return clone(cache.list);
 
-function readVersions() {
-  try {
-    return JSON.parse(fs.readFileSync(versionsFilePath(), 'utf8'));
-  } catch {
+    const r = readJsonFile(file);
+    let list = [];
+    if (r.status === 'corrupt' || (r.status === 'ok' && !Array.isArray(r.data))) {
+      const moved = quarantineFile(file);
+      log.error(`macros.json unreadable (${r.error ? r.error.message : 'not a list'}); moved to ${moved}`);
+      notices.push('error', `Your macros file was unreadable and was set aside${moved ? ` as ${path.basename(moved)}` : ''}. Macros were reset to empty.`);
+    } else if (r.status === 'ok') {
+      const salvaged = r.data.map((m) => V.salvageStoredMacro(m));
+      const dropped = salvaged.filter((m) => !m).length;
+      list = salvaged.filter(Boolean);
+      if (dropped) {
+        fs.copyFile(file, `${file}.dropped-${Date.now()}`, () => {});
+        log.error(`macros.json: ignored ${dropped} malformed macro record(s)`);
+        notices.push('error', `${dropped} malformed macro(s) in your macro file were ignored (a copy of the file was kept).`);
+      }
+    }
+    cache = { sig: sigOf(file), list };
+    return clone(list);
+  }
+
+  function writeAll(list) {
+    writeJsonAtomic(filePath(), list);
+    cache = { sig: sigOf(filePath()), list: clone(list) };
+  }
+
+  function readVersions() {
+    const r = readJsonFile(versionsPath());
+    if (r.status === 'ok' && V.isObj(r.data)) {
+      const out = {};
+      for (const [id, arr] of Object.entries(r.data)) {
+        if (!Array.isArray(arr)) continue;
+        out[id] = arr.filter((v) => V.isObj(v) && Number.isFinite(v.at) && typeof v.name === 'string' && Array.isArray(v.actions));
+      }
+      return out;
+    }
+    if (r.status === 'corrupt') {
+      const moved = quarantineFile(versionsPath());
+      log.error(`macro-versions.json unreadable; moved to ${moved}`);
+      notices.push('error', 'Macro version history was unreadable and was reset (a copy was kept).');
+    }
     return {};
   }
-}
 
-function writeVersions(all) {
-  fs.writeFileSync(versionsFilePath(), JSON.stringify(all, null, 2));
-}
+  const writeVersions = (all) => writeJsonAtomic(versionsPath(), all);
 
-function snapshotVersion(macro) {
-  const all = readVersions();
-  const list = all[macro.id] || [];
-  list.push({ at: Date.now(), name: macro.name, actions: macro.actions });
-  while (list.length > MAX_VERSIONS_PER_MACRO) list.shift();
-  all[macro.id] = list;
-  writeVersions(all);
-}
+  function snapshotVersion(macro) {
+    const all = readVersions();
+    const list = all[macro.id] || [];
+    const last = list[list.length - 1];
+    if (last && last.name === macro.name && JSON.stringify(last.actions) === JSON.stringify(macro.actions)) return;
+    list.push({ at: Date.now(), name: macro.name, actions: macro.actions });
+    while (list.length > MAX_VERSIONS_PER_MACRO) list.shift();
+    all[macro.id] = list;
+    writeVersions(all);
+  }
 
-function getVersions(id) {
-  return (readVersions()[id] || []).slice().reverse(); // newest first
-}
+  const newId = () => `macro_${crypto.randomUUID()}`;
+  const listMacros = () => readAll();
+  const getMacro = (id) => readAll().find((m) => m.id === id) || null;
+  const getVersions = (id) => (readVersions()[id] || []).slice().reverse();
 
-function listMacros() {
-  return readAll();
-}
+  // Validates against the *other* macros so cycles/missing references are caught before storing.
+  function validate(macro, macros = readAll()) {
+    return V.validateMacro(macro, macros);
+  }
 
-function getMacro(id) {
-  return readAll().find((m) => m.id === id) || null;
-}
+  // Returns { ok, macro, issues }. Nothing is written unless there are no errors.
+  function saveMacro(input) {
+    const macros = readAll();
+    const rec = V.normalizeMacro(input);
+    const idx = rec.id ? macros.findIndex((m) => m.id === rec.id) : -1;
+    if (idx < 0 && macros.length >= MAX_MACROS) {
+      return { ok: false, macro: null, issues: [{ level: 'error', step: null, message: `You can store at most ${MAX_MACROS} macros.` }] };
+    }
+    if (!rec.id) rec.id = newId();
+    const issues = V.validateMacro(rec, macros);
+    if (V.hasErrors(issues)) return { ok: false, macro: null, issues };
 
-// actions: array of { type: 'moveMouse'|'mouseButton'|'keyboardKey'|'wait'|'text'|'runMacro', ... }
-// hotkey: Electron accelerator string, e.g. 'F6', or null if untriggered.
-// loops: how many times to run the action list per trigger (ignored if loopForever).
-// loopForever: keep looping until the hotkey is pressed again / stop is called.
-// speed: playback speed multiplier (1 = as recorded).
-// scaleToScreen / screenSize: see player.js's scalePoint. screenSize.bounds carries
-// the recording display's global bounds for multi-monitor-aware rescaling.
-// targetDisplayId: force scaling against a specific display rather than whichever
-// one the macro happened to be recorded on.
-// jitter: { enabled, ms, px } — randomizes wait durations and click/move positions
-// slightly so playback doesn't look mechanically identical every run.
-// pixelTrigger: { enabled, x, y, color: '#rrggbb', tolerance, pollMs } or null.
-// schedule: { enabled, kind: 'interval'|'time', intervalMinutes, atTime: 'HH:MM' } or null.
-// confirmBeforeRun: ask before running from the UI Play button (not enforced for
-// hotkey/pixel/schedule triggers, which are meant to run hands-free).
-// tags: free-text labels for organizing/filtering the macro list.
-function saveMacro({
-  id, name, actions, hotkey, loops, loopForever, speed, scaleToScreen, screenSize,
-  targetDisplayId, jitter, pixelTrigger, schedule, confirmBeforeRun, tags,
-}) {
-  const macros = readAll();
-  const idx = macros.findIndex((m) => m.id === id);
-  if (idx >= 0) snapshotVersion(macros[idx]); // keep the pre-edit version before overwriting
+    // Only keep history when the steps or name actually change (settings-only saves aren't versions).
+    if (idx >= 0 && (macros[idx].name !== rec.name || JSON.stringify(macros[idx].actions) !== JSON.stringify(rec.actions))) {
+      snapshotVersion(macros[idx]);
+    }
+    rec.updatedAt = Date.now();
+    const next = idx >= 0 ? { ...macros[idx], ...rec } : rec;
+    if (idx >= 0) macros[idx] = next;
+    else macros.push(next);
+    writeAll(macros);
+    return { ok: true, macro: next, issues };
+  }
 
-  const record = {
-    id: id || `macro_${Date.now()}`,
-    name: name || 'Untitled macro',
-    actions: actions || [],
-    hotkey: hotkey || null,
-    loops: Number.isFinite(loops) && loops > 0 ? loops : 1,
-    loopForever: Boolean(loopForever),
-    speed: Number.isFinite(speed) && speed > 0 ? speed : 1,
-    scaleToScreen: scaleToScreen !== false,
-    screenSize: screenSize || null,
-    targetDisplayId: targetDisplayId ?? null,
-    jitter: jitter || null,
-    pixelTrigger: pixelTrigger || null,
-    schedule: schedule || null,
-    confirmBeforeRun: Boolean(confirmBeforeRun),
-    tags: Array.isArray(tags) ? tags.filter(Boolean) : [],
-    updatedAt: Date.now(),
+  // Imported macros always get a fresh id so importing never overwrites an existing macro.
+  // Hotkeys/triggers are dropped on import: an imported file must not start firing on its own.
+  function importMacro(data) {
+    const rec = V.normalizeMacro(data);
+    rec.id = undefined;
+    rec.hotkey = null;
+    if (rec.pixelTrigger) rec.pixelTrigger = { ...rec.pixelTrigger, enabled: false };
+    if (rec.schedule) rec.schedule = { ...rec.schedule, enabled: false };
+    // Nested references only mean something for macros that exist on this machine.
+    const macros = readAll();
+    const known = new Set(macros.map((m) => m.id));
+    const orphaned = Array.isArray(rec.actions)
+      ? rec.actions.filter((a) => a && a.type === 'runMacro' && !known.has(a.macroId)).length
+      : 0;
+    const result = saveMacro(rec);
+    if (result.ok && orphaned) {
+      result.issues.push({ level: 'warning', step: null, message: `${orphaned} "Run Macro" step(s) point at macros that don't exist here and won't run anything.` });
+    }
+    return result;
+  }
+
+  function restoreVersion(id, versionAt) {
+    const version = (readVersions()[id] || []).find((v) => v.at === versionAt);
+    const current = getMacro(id);
+    if (!version || !current) return { ok: false, macro: null, issues: [{ level: 'error', step: null, message: 'That version no longer exists.' }] };
+    return saveMacro({ ...current, name: version.name, actions: version.actions });
+  }
+
+  function setLastRun(id, result) {
+    const macros = readAll();
+    const idx = macros.findIndex((m) => m.id === id);
+    if (idx < 0) return null;
+    const dur = Number.isFinite(result.durationMs) ? result.durationMs : 0;
+    macros[idx].lastRun = { at: Date.now(), ok: Boolean(result.ok), error: result.error ? String(result.error).slice(0, 300) : null, durationMs: dur };
+    const stats = macros[idx].stats || { runCount: 0, successCount: 0, failCount: 0, totalMs: 0 };
+    stats.runCount += 1;
+    if (result.ok) stats.successCount += 1;
+    else stats.failCount += 1;
+    stats.totalMs += dur;
+    macros[idx].stats = stats;
+    writeAll(macros);
+    return macros[idx];
+  }
+
+  function deleteMacros(ids) {
+    const set = new Set(ids);
+    let macros = readAll().filter((m) => !set.has(m.id));
+    // Steps that referenced a deleted macro keep their id (validation flags them); nothing else to clean.
+    writeAll(macros);
+    const all = readVersions();
+    ids.forEach((id) => delete all[id]);
+    writeVersions(all);
+    return macros;
+  }
+
+  function bulkAddTag(ids, tag) {
+    const t = typeof tag === 'string' ? tag.trim() : '';
+    if (!t || t.length > V.LIMITS.MAX_TAG_LEN || /[\u0000-\u001f]/.test(t)) throw new Error(`Tag must be 1–${V.LIMITS.MAX_TAG_LEN} characters.`);
+    const set = new Set(ids);
+    const macros = readAll();
+    macros.forEach((m) => {
+      if (!set.has(m.id)) return;
+      const tags = m.tags || [];
+      if (tags.some((x) => x.toLowerCase() === t.toLowerCase())) return;
+      if (tags.length >= V.LIMITS.MAX_TAGS) return;
+      m.tags = [...tags, t];
+    });
+    writeAll(macros);
+    return macros;
+  }
+
+  function setHotkey(id, hotkey) {
+    const macros = readAll();
+    const idx = macros.findIndex((m) => m.id === id);
+    if (idx < 0) return null;
+    macros[idx].hotkey = hotkey || null;
+    writeAll(macros);
+    return macros[idx];
+  }
+
+  return {
+    listMacros, getMacro, saveMacro, importMacro, setLastRun, setHotkey, validate,
+    deleteMacro: (id) => deleteMacros([id]), bulkDelete: (ids) => deleteMacros(ids),
+    bulkAddTag, getVersions, restoreVersion, rawFilePath: filePath,
   };
-  if (idx >= 0) macros[idx] = { ...macros[idx], ...record };
-  else macros.push(record);
-  writeAll(macros);
-  return record;
 }
 
-// Imported macros always get a fresh id so importing never silently
-// overwrites something already on this machine, even if the file was
-// exported from this same machine.
-function importMacro(data) {
-  return saveMacro({ ...data, id: undefined });
+let defaultStore = null;
+function def() {
+  if (!defaultStore) {
+    const { app } = require('electron');
+    defaultStore = createMacroStore({ getDir: () => app.getPath('userData'), log: require('../logger') });
+  }
+  return defaultStore;
 }
 
-function restoreVersion(id, versionAt) {
-  const versions = readVersions()[id] || [];
-  const version = versions.find((v) => v.at === versionAt);
-  if (!version) return null;
-  const current = getMacro(id);
-  if (!current) return null;
-  return saveMacro({ ...current, name: version.name, actions: version.actions });
-}
-
-function setLastRun(id, result) {
-  const macros = readAll();
-  const idx = macros.findIndex((m) => m.id === id);
-  if (idx < 0) return null;
-  macros[idx].lastRun = { at: Date.now(), ok: Boolean(result.ok), error: result.error || null, durationMs: result.durationMs || 0 };
-  const stats = macros[idx].stats || { runCount: 0, successCount: 0, failCount: 0, totalMs: 0 };
-  stats.runCount += 1;
-  if (result.ok) stats.successCount += 1;
-  else stats.failCount += 1;
-  stats.totalMs += result.durationMs || 0;
-  macros[idx].stats = stats;
-  writeAll(macros);
-  return macros[idx];
-}
-
-// Cross-checks runMacro steps against macros that still exist, so a deleted
-// macro doesn't silently become a no-op inside another one without warning.
-function validateMacro(macro) {
-  const allIds = new Set(readAll().map((m) => m.id));
-  const issues = [];
-  (macro.actions || []).forEach((a, i) => {
-    if (a.type === 'runMacro' && !allIds.has(a.macroId)) {
-      issues.push(`Step ${i + 1}: references a macro that no longer exists.`);
-    }
-    if (a.type === 'runMacro' && a.macroId === macro.id) {
-      issues.push(`Step ${i + 1}: a macro can't run itself directly.`);
-    }
-  });
-  return issues;
-}
-
-function bulkDelete(ids) {
-  writeAll(readAll().filter((m) => !ids.includes(m.id)));
-  const all = readVersions();
-  ids.forEach((id) => delete all[id]);
-  writeVersions(all);
-}
-
-function bulkAddTag(ids, tag) {
-  const macros = readAll();
-  macros.forEach((m) => {
-    if (ids.includes(m.id) && tag && !m.tags?.includes(tag)) {
-      m.tags = [...(m.tags || []), tag];
-    }
-  });
-  writeAll(macros);
-  return macros;
-}
-
-function deleteMacro(id) {
-  writeAll(readAll().filter((m) => m.id !== id));
-  const all = readVersions();
-  delete all[id];
-  writeVersions(all);
-}
-
-function setHotkey(id, hotkey) {
-  const macros = readAll();
-  const idx = macros.findIndex((m) => m.id === id);
-  if (idx < 0) return null;
-  macros[idx].hotkey = hotkey || null;
-  writeAll(macros);
-  return macros[idx];
-}
-
-module.exports = {
-  listMacros, getMacro, saveMacro, importMacro, setLastRun, deleteMacro, setHotkey,
-  getVersions, restoreVersion, validateMacro, bulkDelete, bulkAddTag, rawFilePath: filePath,
-};
+module.exports = new Proxy({ createMacroStore }, {
+  get(target, prop) {
+    if (prop in target) return target[prop];
+    return def()[prop];
+  },
+});
